@@ -42,8 +42,9 @@ Each passes every required case. Held-out cases separate them.
 - **What it shows:** the scorer can separate candidates on this target.
 - **What it does not show:** that a live model will produce different answers.
   No live run on this fixture is recorded yet.
-- **Margin:** the lowest clears the 0.80 threshold by about 0.033. One held-out
-  failure still promotes. `RISK-010` stays open on the wider question.
+- **Margin:** the lowest clears the 0.80 threshold by about 0.033. Since
+  `CHG-034` that margin no longer matters for promotion: held-out cases rank
+  candidates and never decide whether they promote.
 
 ## Not yet measured
 

@@ -264,7 +264,7 @@ the deliberate exception: it is the interactive session client invoked as
 | `--profile` | `fixture` | `fixture`, `openai-compatible` or `acp` |
 | `--workflow-file` | `workflow.txt` | the file inside the target folder being replaced |
 | `--behaviour-case` | required | check name that hard-gates promotion; repeatable |
-| `--held-out-case` | optional | check name that runs and scores but gates nothing, so `task_success` can separate two candidates that both pass every required case; repeatable |
+| `--held-out-case` | optional | check name that runs and ranks but never decides promotion, so `task_success` can separate two candidates that both pass every required case; repeatable (`CHG-034`) |
 | `--max-lines` | `80` | change budget; both a pre-realisation validator and the parsimony denominator |
 | `--retrieval` | `NONE` | `NONE`, `VECTOR`, `GRAPH` or `HYBRID` |
 | `--task` | a bounded default goal | intent passed to retrieval and to the model prompt |
@@ -509,12 +509,14 @@ Two consequences worth knowing before declaring one.
   recorded as failed, so one whose script never executed would lower the score from absence rather
   than from measurement. The suite asserts execution separately, before trusting any assertion about
   the score.
-- **The ratio decides how much room there is.** `task_success` carries `0.40`, so one failing case
-  out of `n` costs `0.40/n`. A promotion normally sits near `0.90`, leaving roughly `0.10` above the
-  `0.80` threshold. With three required cases beside one held-out case a held-out failure costs
-  `0.10` and the candidate still promotes; with one of each it costs `0.20` and falls through the
-  floor. That is the intended behaviour — a candidate failing half its cases has not earned a
-  promotion — but "held out" does not mean "free".
+- **A held-out case ranks; it never decides.** Since `CHG-034` the decision uses two numbers. The
+  *promotion score* is the weighted score computed as if no held-out case had been declared, and it
+  is what the `0.80` threshold reads. The *fitness* counts held-out cases, and it is what is stored,
+  ranked and reported. So a candidate that passes every required case but fails every held-out case
+  can still promote, with a lower fitness than one that passes them. Before `CHG-034`, with one
+  required and one held-out case, a single held-out failure cost `0.20` and discarded the candidate
+  (`RISK-010`). When the two numbers differ the console and journal print both, so a promotion
+  with a fitness under `0.80` shows why.
 
 `subject.objective.reliability` used to have the same problem, and `--reliability-runs` is the
 answer to it. Ask for more than one run and each behaviour case is executed that many times. The

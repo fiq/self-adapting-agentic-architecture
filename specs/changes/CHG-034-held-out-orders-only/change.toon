@@ -64,13 +64,13 @@ acceptance:
 tasks:
   - id: T1
     slice: Scorer computes the promotion score and decides on it; FitnessScore or the result records both numbers; ScoringContext fingerprint covers the rule
-    status: proposed
+    status: completed
   - id: T2
     slice: Journal, console and ledger show the promotion score beside the fitness
-    status: proposed
+    status: completed
   - id: T3
     slice: README held-out section, --held-out-case help, fixture READMEs, RISK-010 closed, ADR-0002 both copies, wiki
-    status: proposed
+    status: completed
 
 non_goals:
   - changing PROMOTION_THRESHOLD or any weight

@@ -29,10 +29,10 @@ differently.
 in the generation, so repeat runs and many live worktrees no longer collide. The
 entry is kept to explain why names carry a run id.
 
-`RISK-008` and `RISK-010` are open. `RISK-010`: a failing held-out case lowers
-`task_success`, and promotion also needs the score to reach 0.80, so one
-held-out failure can discard a candidate that passed every gate. It awaits a
-decision.
+`RISK-008` is open. `RISK-010` is closed by `CHG-034`: a held-out case lowers
+the fitness that ranks a candidate, but promotion reads a score computed without
+held-out cases, so a held-out failure can no longer discard a candidate that
+passed every gate.
 
 Gates fail closed. A declared behaviour case with no check evidence is scored as
 failed rather than dropped, and a candidate whose realization changed no file is
