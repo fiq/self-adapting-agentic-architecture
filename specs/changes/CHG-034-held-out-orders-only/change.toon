@@ -40,8 +40,11 @@ acceptance:
     test_id: cli/EvolveCommandAcceptanceTest (held-out failure on the toy fixture promotes)
     layer: acceptance
   - scenario: S2
-    test_id: deterministic/PhenotypeFitnessScorerTest and cli/MultiAnswerFixtureAcceptanceTest
-    layer: unit and acceptance
+    test_id: deterministic/PhenotypeFitnessScorerTest
+    layer: unit
+  - scenario: S2
+    test_id: cli/MultiAnswerFixtureAcceptanceTest
+    layer: acceptance
   - scenario: S3
     test_id: deterministic/GoldenCorpus and PhenotypeFitnessScorerTest
     layer: unit
@@ -49,8 +52,11 @@ acceptance:
     test_id: deterministic/PhenotypeFitnessScorerTest
     layer: unit
   - scenario: S5
-    test_id: cli reporter tests and journal acceptance assertion
-    layer: unit and acceptance
+    test_id: cli reporter tests (ConsoleReporter, JournalReporter)
+    layer: unit
+  - scenario: S5
+    test_id: cli journal acceptance assertion
+    layer: acceptance
   - scenario: S6
     test_id: domain/ScoringContextTest
     layer: unit
