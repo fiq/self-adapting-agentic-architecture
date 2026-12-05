@@ -25,6 +25,11 @@ final class ScoringContextTest {
     }
 
     @Test
+    void promotionRuleDiffersFromThePreviousFingerprint() {
+        assertThat(context().fingerprint()).isNotEqualTo("0501d615c24ecb29");
+    }
+
+    @Test
     void anIdenticalConfigurationFingerprintsIdentically() {
         assertThat(context().fingerprint()).isEqualTo(context().fingerprint());
     }

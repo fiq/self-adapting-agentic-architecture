@@ -169,9 +169,9 @@ public final class JournalReporter implements EvolutionReporter {
                 | checks | %s |
                 | usage | input tokens: %s; output tokens: %s; credits: %s; wall clock: %s; retries: %s; price: %s |
                 | score | %s |
-                | decision | %s |
+                %s| decision | %s |
 
-                Scored %s against a threshold of 0.80.
+                Scored %s%s against a threshold of 0.80.
                 """.formatted(
                         Instant.now(clock),
                         candidateId,
@@ -187,8 +187,11 @@ public final class JournalReporter implements EvolutionReporter {
                         usage.priceIdentity().map(price -> price.provider() + " / " + price.model())
                                 .orElse("unavailable"),
                         result.fitnessScore().rawMagnitude(),
+                        result.promotionScore().compareTo(result.fitnessScore().rawMagnitude()) == 0 ? ""
+                                : "| promotion score | " + result.promotionScore() + " |\n",
                         result.decision(),
-                        result.fitnessScore().rawMagnitude());
+                        result.promotionScore().compareTo(result.fitnessScore().rawMagnitude()) == 0 ? "" : "promotion score ",
+                        result.promotionScore());
     }
 
     private void append(String text) {

@@ -41,6 +41,19 @@ final class ConsoleReporterTest {
         assertThat(output.toString()).isEqualTo("  score      0.59\n  DISCARD\n");
         assertThat(result.fitnessScore().rawMagnitude()).isEqualByComparingTo("0.5949");
     }
+    @Test
+    void showsThePromotionScoreWhenItDiffers() {
+        var output = new StringWriter();
+        var reporter = new ConsoleReporter(new PrintWriter(output));
+        var result = new FitnessResult(
+                new Candidate("candidate-1", "mutation-1", "candidate/1", Path.of("/tmp/candidate"), "abc123"),
+                new EvaluationEvidence(List.of(), List.of(), Instant.EPOCH), Map.of(),
+                new FitnessScore(new BigDecimal("0.71"), FitnessDecision.PROMOTE),
+                TEST_SCORING_CONTEXT, new BigDecimal("0.99"));
+        reporter.scored(result);
+        assertThat(output.toString()).isEqualTo("  score      0.71 (promotion 0.99 >= 0.80)\n  PROMOTE\n");
+    }
+
     /**
      * S7. The generation summary is what a person running {@code --candidates} actually sees, and it
      * has to carry the four things the ranking is for: the order, the winner, how many of N produced

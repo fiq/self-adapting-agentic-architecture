@@ -42,7 +42,12 @@ public final class ConsoleReporter implements EvolutionReporter {
 
     @Override
     public void scored(FitnessResult result) {
-        out.printf("  score      %.2f%n", result.fitnessScore().rawMagnitude());
+        if (result.promotionScore().compareTo(result.fitnessScore().rawMagnitude()) != 0) {
+            out.printf("  score      %.2f (promotion %.2f %s 0.80)%n", result.fitnessScore().rawMagnitude(),
+                    result.promotionScore(), result.promotionScore().compareTo(java.math.BigDecimal.valueOf(0.80)) >= 0 ? ">=" : "<");
+        } else {
+            out.printf("  score      %.2f%n", result.fitnessScore().rawMagnitude());
+        }
         out.printf("  %s%n", result.decision());
         out.flush();
     }

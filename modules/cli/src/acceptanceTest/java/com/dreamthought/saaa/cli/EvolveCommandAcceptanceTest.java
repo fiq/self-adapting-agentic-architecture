@@ -1276,29 +1276,11 @@ final class EvolveCommandAcceptanceTest {
                 .isLessThan(scoreOf(passingJournal));
     }
 
-    /**
-     * CHG-024, the resolution limit made explicit. {@code task_success} carries 0.40, so one failing
-     * case out of {@code n} costs {@code 0.40/n} of the raw magnitude. A promoted candidate normally
-     * sits around 0.90, leaving roughly 0.10 of headroom above the 0.80 threshold, so with a single
-     * gating case beside a single held-out case the 0.20 loss falls straight through the floor.
-     *
-     * <p>That is correct behaviour rather than a defect — a candidate failing half its behaviour
-     * cases has not earned a promotion — but it means "held out" does not mean "free". The ratio of
-     * held-out to gating cases decides both the ranking resolution and whether a held-out failure is
-     * survivable at all, so it is pinned here rather than left for someone to rediscover.
-     */
     @Test
-    void aThinGatingRatioLetsOneHeldOutFailureFallThroughThePromotionFloor(@TempDir Path tempDir)
-            throws Exception {
+    void aHeldOutFailureCannotPreventPromotion(@TempDir Path tempDir) throws Exception {
         String journal = runWithHeldOutCase(tempDir.resolve("thin"), 1, false);
-
-        assertThat(journal)
-                .as("one gating case beside one held-out case leaves too little headroom")
-                .contains("held-out-check FAILED")
-                .contains("| decision | DISCARD |");
-        assertThat(scoreOf(journal))
-                .as("the discard is by threshold arithmetic, not by a gate the held-out case tripped")
-                .isLessThan(new java.math.BigDecimal("0.80"));
+        assertThat(journal).contains("held-out-check FAILED", "| decision | PROMOTE |", "| promotion score | 0.9964285714285714 |", "Scored promotion score 0.9964285714285714 against a threshold");
+        assertThat(scoreOf(journal)).isLessThan(new java.math.BigDecimal("0.80"));
     }
 
     /**
