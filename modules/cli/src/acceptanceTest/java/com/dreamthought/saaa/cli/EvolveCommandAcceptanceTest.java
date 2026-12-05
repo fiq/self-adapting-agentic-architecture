@@ -1276,6 +1276,11 @@ final class EvolveCommandAcceptanceTest {
                 .isLessThan(scoreOf(passingJournal));
     }
 
+    /**
+     * CHG-034 S1 and RISK-010: the promotion score excludes the held-out failure.
+     * The pinned value is the weighted sum 0.6975 divided by the available weight 0.70,
+     * yielding 0.9964285714285714.
+     */
     @Test
     void aHeldOutFailureCannotPreventPromotion(@TempDir Path tempDir) throws Exception {
         String journal = runWithHeldOutCase(tempDir.resolve("thin"), 1, false);

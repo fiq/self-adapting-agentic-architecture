@@ -1,6 +1,7 @@
 package com.dreamthought.saaa.adapters.journal;
 
 import com.dreamthought.saaa.deterministic.EvolutionReporter;
+import com.dreamthought.saaa.deterministic.PhenotypeFitnessScorer;
 import com.dreamthought.saaa.domain.AgentUsage;
 import com.dreamthought.saaa.domain.Candidate;
 import com.dreamthought.saaa.domain.EvaluationEvidence;
@@ -191,8 +192,8 @@ public final class JournalReporter implements EvolutionReporter {
                                 : "| promotion score | " + result.promotionScore() + " |\n",
                         result.decision(),
                         result.promotionScore().compareTo(result.fitnessScore().rawMagnitude()) == 0
-                                ? "Scored " + result.promotionScore() + " against a threshold of 0.80."
-                                : "Promotion score " + result.promotionScore() + " against a threshold of 0.80 (fitness "
+                                ? "Scored " + result.promotionScore() + " against a threshold of " + String.format(java.util.Locale.ROOT, "%.2f", PhenotypeFitnessScorer.PROMOTION_THRESHOLD) + "."
+                                : "Promotion score " + result.promotionScore() + " against a threshold of " + String.format(java.util.Locale.ROOT, "%.2f", PhenotypeFitnessScorer.PROMOTION_THRESHOLD) + " (fitness "
                                         + result.fitnessScore().rawMagnitude() + " counts held-out cases and is what ranks)." );
     }
 

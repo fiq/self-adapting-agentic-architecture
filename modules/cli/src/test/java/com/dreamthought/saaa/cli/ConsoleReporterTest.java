@@ -51,7 +51,23 @@ final class ConsoleReporterTest {
                 new FitnessScore(new BigDecimal("0.71"), FitnessDecision.PROMOTE),
                 TEST_SCORING_CONTEXT, new BigDecimal("0.99"));
         reporter.scored(result);
-        assertThat(output.toString()).isEqualTo("  score      0.71 (promotion 0.99 >= 0.80)\n  PROMOTE\n");
+        assertThat(output.toString()).isEqualTo("  score      0.71  ranks; promotion 0.99 >= 0.80 decides\n  PROMOTE\n");
+    }
+
+    @Test
+    void explainsGateFailureAndRoundsDownBelowTheThreshold() {
+        var output = new StringWriter();
+        var reporter = new ConsoleReporter(new PrintWriter(output));
+        var candidate = new Candidate("candidate-1", "mutation-1", "candidate/1", Path.of("/tmp/candidate"), "abc123");
+        var evidence = new EvaluationEvidence(List.of(), List.of(), Instant.EPOCH);
+        reporter.scored(new FitnessResult(candidate, evidence, Map.of(),
+                new FitnessScore(new BigDecimal("0.71"), FitnessDecision.DISCARD), TEST_SCORING_CONTEXT,
+                new BigDecimal("0.99")));
+        reporter.scored(new FitnessResult(candidate, evidence, Map.of(),
+                new FitnessScore(new BigDecimal("0.71"), FitnessDecision.DISCARD), TEST_SCORING_CONTEXT,
+                new BigDecimal("0.7975")));
+        assertThat(output.toString()).isEqualTo("  score      0.71  ranks; promotion 0.99 >= 0.80 decides, but a gate failed\n"
+                + "  DISCARD\n  score      0.71  ranks; promotion 0.79 < 0.80 decides\n  DISCARD\n");
     }
 
     /**
