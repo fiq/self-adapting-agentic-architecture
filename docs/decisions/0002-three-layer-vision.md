@@ -63,7 +63,7 @@ neuralwatt `glm-5.3-flash-flex` on the toy fixture, runs `nw1`-`nw4`:
   as three (`Q-013`). `CHG-032` now identifies candidates by the files their
   commits hold, so that run would rank one candidate and record two duplicates.
 
-*What's missing:* a measurement that could come out the other way. On the toy
+*What was missing after the first measurement:* a measurement that could come out the other way. On the toy
 fixture there is one good answer, so the scorer had nothing to separate.
 Whether a model's candidates differ in ways the scorer can see needs a target
 with more than one good answer, and identity from the realised tree so
@@ -76,6 +76,40 @@ cases that one held-out failure still promotes (`RISK-010`). Those are
 reference answers, so they show the scorer *can* separate candidates there,
 not that a model will produce different ones. Iterated generations, elitism and an archive of
 best-so-far are also missing and need their own decision about what survives.
+
+*Second measurement (2026-12-05).* One generation of five candidates against
+neuralwatt `glm-5.3-flash-flex` on `fixtures/multi-answer-workflow`, run `nw5`,
+with 4 required and 3 held-out cases and a stated goal that named the required
+behaviour only (a quality gate before release, every knob kept once, recovery
+possible, listed values). The held-out cases were not described to the model.
+
+| Candidate | Edit | Held-out failed | Score | Outcome |
+|---|---|---|---:|---|
+| c4 | review required, tests run, canary | none | 0.99 | rank 1 |
+| c2 | the same three edits, plus a trailing newline | none | 0.99 | rank 2 |
+| c3 | those three, plus notify email and recovery automatic | none | 0.98 | rank 3 |
+| c1 | review required only | `tested`, `staged-rollout` | 0.83 | rank 4 |
+| c5 | the same file as c3 | none | 0.98 | duplicate of c3, not ranked |
+
+- **It came out the other way.** Spread 0.16, against 0.00 on the toy fixture.
+  The model produced three genuinely different answers and the scorer
+  separated them in the expected order: the five-knob edit passes everything
+  but scores just under the three-knob one, because parsimony rewards the
+  smaller diff, and the one-knob answer scores lowest on held-out cases. c2
+  ranks below c4 for the same reason: the newline adds two changed lines.
+- **Duplicate detection worked live.** c5 realised c3's file under another id
+  and was recorded as a duplicate (`CHG-032`).
+- **A near-duplicate was not caught.** c2 and c4 differ only by a newline at
+  the end of the file, so they hold different trees and both ranked. Three
+  distinct answers, not four. Whether identity should ignore such
+  differences is open.
+- **Every candidate promoted**, including c1 at 0.83 with two held-out failures.
+- **Cost:** 489 input tokens per ask, 758-1413 output, 6-12 s each; 2,445 input
+  and 5,022 output tokens and about 47 s of model time for the generation. No
+  ask was rejected.
+- **What this still does not show:** that the order is *right*. The held-out
+  cases fed the score, so they cannot also prove the ranking. A sealed check
+  run after ranking would.
 
 ### Layer 2 — SAAA as tooling for a custom agentic loop
 

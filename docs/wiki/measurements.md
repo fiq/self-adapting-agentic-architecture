@@ -41,9 +41,32 @@ Each passes every required case. Held-out cases separate them.
 
 - **What it shows:** the scorer can separate candidates on this target.
 - **What it does not show:** that a live model will produce different answers.
-  No live run on this fixture is recorded yet.
+  That needed a live run; `nw5` below is the first.
 - **Margin:** the lowest clears the 0.80 threshold by about 0.033. One held-out
   failure still promotes. `RISK-010` stays open on the wider question.
+
+## Live proposer on the multi-answer fixture, 2026-12-05
+
+One generation of five candidates against neuralwatt `glm-5.3-flash-flex`, run
+`nw5` (`ADR-0002`, "Second measurement"). The task named only the required
+behaviour; the held-out cases were not described to the model.
+
+| Candidate | Edit | Score | Outcome |
+|---|---|---:|---|
+| c4 | review, tests, canary | 0.99 | rank 1 |
+| c2 | same as c4 plus a trailing newline | 0.99 | rank 2 |
+| c3 | review, tests, canary, email, automatic recovery | 0.98 | rank 3 |
+| c1 | review only | 0.83 | rank 4 |
+| c5 | same file as c3 | 0.98 | duplicate of c3, not ranked |
+
+- **Spread 0.16**, the first live generation that could come out the other way
+  and did.
+- **Three distinct answers.** c5 was caught as a duplicate; c2 and c4 differ
+  only by a trailing newline and were not.
+- **Cost:** 2,445 input and 5,022 output tokens, about 47 s of model time, no
+  rejected asks.
+- **Not shown:** that the order is right. That needs a sealed check the score
+  never sees.
 
 ## Not yet measured
 

@@ -1,23 +1,23 @@
 session:
-  updated: 2026-11-07
-  status: chg_032_033_merged_next_is_live_measurement
-  branch: main after PR #64 (CHG-032); PR #65 (CHG-033) merged before it as 7684e3c
-  worktree: .worktrees/chg-032 and .worktrees/chg-033 are merged and removable once verified clean
-  head: PR #64 merged last, after origin/main was merged into it (not rebased - no force-push was authorised)
+  updated: 2026-12-05
+  status: nw5_measured_chg_034_in_review
+  branch: docs/nw5-measurement (PR #68), based on main 93f0eff (PR #66, wiki refresh, merged)
+  worktree: .worktrees/nw5 for this record; .worktrees/chg-034 holds CHG-034 (PR #67)
+  head: docs/nw5-measurement, pushed; merge to main pending review
   head_note: 2026-11-07 session, second half. CHG-032 answers Q-013 - candidates are identified by their committed files minus the audit envelope, and repeats are recorded as duplicates rather than ranked or aborting. CHG-033 adds fixtures/multi-answer-workflow, a target with more than one good answer. codex implemented CHG-032 and Sonnet CHG-033; codex and GLM-5.3 reviewed both, every finding was verified and fixed. The implementer first moved the audit envelope out of Git to make trees match; the lead reverted that, because Git deletes that folder with the worktree.
   transport_note: git over ssh for fetch, push and rebase. The key lives in an agent socket under ~/.ssh/agent/ (s.*.agent.*); a fresh shell has SSH_AUTH_SOCK unset, so export it from that socket. gh is used for PR open/ready/merge.
   dirty: false
   pushed: true
 
 goal:
-  current: Measure a live generation on fixtures/multi-answer-workflow now that duplicates are not ranked: does a model produce candidates that differ in ways the scorer can see?
+  current: Measured (nw5) - a live model does produce candidates the scorer separates on fixtures/multi-answer-workflow. Next - CHG-034 (PR #67; the user decided RISK-010 on 2026-12-05: a held-out case may not flip PROMOTE to DISCARD), then a sealed post-ranking check and iterated generations.
   phase: next_slice_selection
 
 next_actions:
-  - START HERE: #64 (CHG-032) and #65 (CHG-033) are merged. Remove .worktrees/chg-032 and .worktrees/chg-033 after checking they are clean.
-  - Live measurement - run a neuralwatt generation (glm-5.3-flash-flex, --candidates 3 or 5) on fixtures/multi-answer-workflow with its 4 required and 3 held-out cases. Record ranked vs duplicate counts, scores and spread in ADR-0002 "First measurement".
+  - START HERE: #64, #65 and #66 are merged and their worktrees removed. nw5 is recorded (this branch); CHG-034 (PR #67) implements the RISK-010 decision.
+  - DONE 2026-12-05 - live measurement nw5 on fixtures/multi-answer-workflow (glm-5.3-flash-flex, 5 candidates): spread 0.16, three distinct answers, one duplicate caught, one near-duplicate (trailing newline only) ranked separately. Recorded in ADR-0002 Second measurement and docs/wiki/measurements.md. Open follow-ups: should realised-tree identity ignore a trailing newline or whitespace-only difference; and a sealed post-ranking check to show the order is right.
   - CHG-032 fix-review nits (GLM-5.3, APPROVE) not fixed - console says '1 duplicates' for one; console and journal duplicate labels differ in width; RankedGeneration does not check duplicates against unevaluated ids (the loop cannot produce that). Migration 6 was edited in place on the branch, accepted because it never reached main.
-  - RISK-010 - a held-out case gates through the 0.80 threshold although the help says it gates nothing. Needs a decision (may a held-out case flip PROMOTE to DISCARD?), not a fixture change.
+  - RISK-010 - decided 2026-12-05 by the user: no, a held-out case may not flip PROMOTE to DISCARD. CHG-034 (PR #67) implements it and closes RISK-010 when it merges.
   - CHG-030 deferred - a proposal rejected on a single-candidate run leaves only the console error line; no journal entry and no raw model text.
   - the default --task text led the model to treat current values as constraints and to guess check vocabulary (nw3); with a stated goal it converged (nw4). Worth a look when choosing the next target.
   - CHG-028 review nits not fixed - an embedded newline in an exception message prints as more than one line, and only adjacent repeats in the cause chain are deduplicated.
