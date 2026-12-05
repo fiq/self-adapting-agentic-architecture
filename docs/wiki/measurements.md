@@ -41,7 +41,7 @@ Each passes every required case. Held-out cases separate them.
 
 - **What it shows:** the scorer can separate candidates on this target.
 - **What it does not show:** that a live model will produce different answers.
-  No live run on this fixture is recorded yet.
+  That needed a live run; `nw5` below is the first.
 - **Margin:** the lowest clears the 0.80 threshold by about 0.033. One held-out
   failure still promotes. `RISK-010` stays open on the wider question.
 
@@ -57,7 +57,7 @@ behaviour; the held-out cases were not described to the model.
 | c2 | same as c4 plus a trailing newline | 0.99 | rank 2 |
 | c3 | review, tests, canary, email, automatic recovery | 0.98 | rank 3 |
 | c1 | review only | 0.83 | rank 4 |
-| c5 | same file as c3 | - | duplicate |
+| c5 | same file as c3 | 0.98 | duplicate of c3, not ranked |
 
 - **Spread 0.16**, the first live generation that could come out the other way
   and did.

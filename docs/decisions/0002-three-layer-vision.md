@@ -63,7 +63,7 @@ neuralwatt `glm-5.3-flash-flex` on the toy fixture, runs `nw1`-`nw4`:
   as three (`Q-013`). `CHG-032` now identifies candidates by the files their
   commits hold, so that run would rank one candidate and record two duplicates.
 
-*What's missing:* a measurement that could come out the other way. On the toy
+*What was missing after the first measurement:* a measurement that could come out the other way. On the toy
 fixture there is one good answer, so the scorer had nothing to separate.
 Whether a model's candidates differ in ways the scorer can see needs a target
 with more than one good answer, and identity from the realised tree so
@@ -89,7 +89,7 @@ possible, listed values). The held-out cases were not described to the model.
 | c2 | the same three edits, plus a trailing newline | none | 0.99 | rank 2 |
 | c3 | those three, plus notify email and recovery automatic | none | 0.98 | rank 3 |
 | c1 | review required only | `tested`, `staged-rollout` | 0.83 | rank 4 |
-| c5 | the same file as c3 | none | - | duplicate of c3 |
+| c5 | the same file as c3 | none | 0.98 | duplicate of c3, not ranked |
 
 - **It came out the other way.** Spread 0.16, against 0.00 on the toy fixture.
   The model produced three genuinely different answers and the scorer
