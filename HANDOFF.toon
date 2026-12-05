@@ -14,7 +14,7 @@ goal:
   phase: next_slice_selection
 
 next_actions:
-  - START HERE: #64 (CHG-032) and #65 (CHG-033) are merged. Remove .worktrees/chg-032 and .worktrees/chg-033 after checking they are clean.
+  - START HERE: #64, #65 and #66 are merged and their worktrees removed. nw5 is recorded (this branch); CHG-034 (PR #67) implements the RISK-010 decision.
   - DONE 2026-12-05 - live measurement nw5 on fixtures/multi-answer-workflow (glm-5.3-flash-flex, 5 candidates): spread 0.16, three distinct answers, one duplicate caught, one near-duplicate (trailing newline only) ranked separately. Recorded in ADR-0002 Second measurement and docs/wiki/measurements.md. Open follow-ups: should realised-tree identity ignore a trailing newline or whitespace-only difference; and a sealed post-ranking check to show the order is right.
   - CHG-032 fix-review nits (GLM-5.3, APPROVE) not fixed - console says '1 duplicates' for one; console and journal duplicate labels differ in width; RankedGeneration does not check duplicates against unevaluated ids (the loop cannot produce that). Migration 6 was edited in place on the branch, accepted because it never reached main.
   - RISK-010 - decided 2026-12-05 by the user: no, a held-out case may not flip PROMOTE to DISCARD. CHG-034 (PR #67) implements it and closes RISK-010 when it merges.
