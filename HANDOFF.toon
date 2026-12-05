@@ -10,12 +10,12 @@ session:
   pushed: true
 
 goal:
-  current: Measure a live generation on fixtures/multi-answer-workflow now that duplicates are not ranked: does a model produce candidates that differ in ways the scorer can see?
+  current: Measured (nw5) - a live model does produce candidates the scorer separates on fixtures/multi-answer-workflow. Next - CHG-034 (RISK-010 answered No), then a sealed post-ranking check and iterated generations.
   phase: next_slice_selection
 
 next_actions:
   - START HERE: #64 (CHG-032) and #65 (CHG-033) are merged. Remove .worktrees/chg-032 and .worktrees/chg-033 after checking they are clean.
-  - Live measurement - run a neuralwatt generation (glm-5.3-flash-flex, --candidates 3 or 5) on fixtures/multi-answer-workflow with its 4 required and 3 held-out cases. Record ranked vs duplicate counts, scores and spread in ADR-0002 "First measurement".
+  - DONE 2026-12-05 - live measurement nw5 on fixtures/multi-answer-workflow (glm-5.3-flash-flex, 5 candidates): spread 0.16, three distinct answers, one duplicate caught, one near-duplicate (trailing newline only) ranked separately. Recorded in ADR-0002 Second measurement and docs/wiki/measurements.md. Open follow-ups: should realised-tree identity ignore a trailing newline or whitespace-only difference; and a sealed post-ranking check to show the order is right.
   - CHG-032 fix-review nits (GLM-5.3, APPROVE) not fixed - console says '1 duplicates' for one; console and journal duplicate labels differ in width; RankedGeneration does not check duplicates against unevaluated ids (the loop cannot produce that). Migration 6 was edited in place on the branch, accepted because it never reached main.
   - RISK-010 - a held-out case gates through the 0.80 threshold although the help says it gates nothing. Needs a decision (may a held-out case flip PROMOTE to DISCARD?), not a fixture change.
   - CHG-030 deferred - a proposal rejected on a single-candidate run leaves only the console error line; no journal entry and no raw model text.
