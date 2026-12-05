@@ -23,6 +23,7 @@ public record PhenotypeEvidence(
         EvaluationEvidence evidence,
         List<BehaviorCaseEvidence> behaviorCases,
         Map<String, Double> objectiveScores,
+        Map<String, Double> promotionObjectiveScores,
         RealizationSummary realization,
         Set<String> nonGatingCheckNames,
         Set<String> heldOutCaseNames,
@@ -41,6 +42,7 @@ public record PhenotypeEvidence(
         evidence = Objects.requireNonNull(evidence, "evidence");
         behaviorCases = List.copyOf(Objects.requireNonNull(behaviorCases, "behaviorCases"));
         objectiveScores = Map.copyOf(Objects.requireNonNull(objectiveScores, "objectiveScores"));
+        promotionObjectiveScores = Map.copyOf(Objects.requireNonNull(promotionObjectiveScores, "promotionObjectiveScores"));
         realization = Objects.requireNonNull(realization, "realization");
         nonGatingCheckNames = Set.copyOf(Objects.requireNonNull(nonGatingCheckNames, "nonGatingCheckNames"));
         heldOutCaseNames = Set.copyOf(Objects.requireNonNull(heldOutCaseNames, "heldOutCaseNames"));
@@ -53,11 +55,7 @@ public record PhenotypeEvidence(
         }
     }
 
-    /**
-     * Held-out cases declared, but no scoring configuration carried. Suitable for tests that assert
-     * gate behaviour rather than comparability; a scoring context built from this cannot fingerprint
-     * the configuration, so production must use the canonical constructor.
-     */
+    /** Convenience for callers without held-out cases or scoring configuration. */
     public PhenotypeEvidence(
             EvaluationEvidence evidence,
             List<BehaviorCaseEvidence> behaviorCases,
@@ -65,7 +63,7 @@ public record PhenotypeEvidence(
             RealizationSummary realization,
             Set<String> nonGatingCheckNames,
             Set<String> heldOutCaseNames) {
-        this(evidence, behaviorCases, objectiveScores, realization, nonGatingCheckNames,
+        this(evidence, behaviorCases, objectiveScores, noHeldOut(objectiveScores, heldOutCaseNames), realization, nonGatingCheckNames,
                 heldOutCaseNames, Set.of(), 1, Map.of(), Set.of());
     }
 
@@ -76,7 +74,7 @@ public record PhenotypeEvidence(
             Map<String, Double> objectiveScores,
             RealizationSummary realization,
             Set<String> nonGatingCheckNames) {
-        this(evidence, behaviorCases, objectiveScores, realization, nonGatingCheckNames, Set.of(),
+        this(evidence, behaviorCases, objectiveScores, objectiveScores, realization, nonGatingCheckNames, Set.of(),
                 Set.of(), 1, Map.of(), Set.of());
     }
 
@@ -86,8 +84,13 @@ public record PhenotypeEvidence(
             List<BehaviorCaseEvidence> behaviorCases,
             Map<String, Double> objectiveScores,
             RealizationSummary realization) {
-        this(evidence, behaviorCases, objectiveScores, realization, Set.of(), Set.of(),
+        this(evidence, behaviorCases, objectiveScores, objectiveScores, realization, Set.of(), Set.of(),
                 Set.of(), 1, Map.of(), Set.of());
+    }
+
+    private static Map<String, Double> noHeldOut(Map<String, Double> scores, Set<String> heldOut) {
+        if (!heldOut.isEmpty()) throw new IllegalArgumentException("promotion objectives required for held-out cases");
+        return scores;
     }
 
     /**

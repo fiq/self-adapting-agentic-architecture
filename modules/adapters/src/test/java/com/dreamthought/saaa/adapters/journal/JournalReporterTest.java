@@ -99,7 +99,19 @@ final class JournalReporterTest {
                 .contains("credits: unavailable")
                 .contains("wall clock: 0 ms")
                 .contains("retries: unavailable")
-                .contains("price: openai-compatible / reported-model");
+                .contains("price: openai-compatible / reported-model")
+                .contains("Scored 0.87 against a threshold of 0.80.");
+    }
+
+    @Test
+    void explainsThePromotionScoreAndRankingScore(@TempDir Path dir) throws IOException {
+        Path journal = dir.resolve("journal.md");
+        var reporter = new JournalReporter(journal, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC));
+        reporter.candidateCreated(CANDIDATE);
+        reporter.scored(new FitnessResult(CANDIDATE, evidence(), Map.of(),
+                FitnessScore.of(0.71, FitnessDecision.PROMOTE), TEST_SCORING_CONTEXT, new java.math.BigDecimal("0.99")));
+        assertThat(Files.readString(journal)).contains(
+                "Promotion score 0.99 against a threshold of 0.80 (fitness 0.71 counts held-out cases and is what ranks).");
     }
 
     private static EvaluationEvidence evidence() {

@@ -1279,7 +1279,7 @@ final class EvolveCommandAcceptanceTest {
     @Test
     void aHeldOutFailureCannotPreventPromotion(@TempDir Path tempDir) throws Exception {
         String journal = runWithHeldOutCase(tempDir.resolve("thin"), 1, false);
-        assertThat(journal).contains("held-out-check FAILED", "| decision | PROMOTE |", "| promotion score | 0.9964285714285714 |", "Scored promotion score 0.9964285714285714 against a threshold");
+        assertThat(journal).contains("held-out-check FAILED", "| decision | PROMOTE |", "| promotion score | 0.9964285714285714 |", "Promotion score 0.9964285714285714 against a threshold of 0.80 (fitness");
         assertThat(scoreOf(journal)).isLessThan(new java.math.BigDecimal("0.80"));
     }
 

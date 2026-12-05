@@ -41,10 +41,10 @@ final class ScorerStampsScoringContextTest {
         return new PhenotypeEvidence(
                 new EvaluationEvidence(checks, List.of(), Instant.EPOCH),
                 List.of(BehaviorCaseEvidence.passed("gating", "held")),
-                objectives,
+                objectives, objectives,
                 new RealizationSummary(1, 1),
                 heldOut,
-                heldOut);
+                heldOut, Set.of(), 1, Map.of(), Set.of());
     }
 
     private static Candidate candidate() {
@@ -90,5 +90,13 @@ final class ScorerStampsScoringContextTest {
                         scored.candidate(), scored.evidence(), scored.objectives(),
                         scored.fitnessScore(), null))
                 .withMessage("scoringContext");
+    }
+    @Test
+    void convenienceConstructorsRejectHeldOutCases() {
+        var scored = SCORER.score(candidate(), phenotype(Set.of("held_out")));
+        org.assertj.core.api.Assertions.assertThatIllegalArgumentException().isThrownBy(() -> new FitnessResult(
+                scored.candidate(), scored.evidence(), scored.objectives(), scored.fitnessScore(), scored.scoringContext()));
+        org.assertj.core.api.Assertions.assertThatIllegalArgumentException().isThrownBy(() -> new PhenotypeEvidence(
+                scored.evidence(), List.of(), Map.of(), new RealizationSummary(1, 1), Set.of(), Set.of("held_out")));
     }
 }

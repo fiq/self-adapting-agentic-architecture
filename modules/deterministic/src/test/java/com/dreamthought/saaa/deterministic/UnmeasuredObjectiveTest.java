@@ -70,7 +70,7 @@ final class UnmeasuredObjectiveTest {
                 new EvaluationEvidence(List.of(CheckEvidence.passed("gating", "held")), List.of(),
                         Instant.EPOCH),
                 List.of(BehaviorCaseEvidence.passed("gating", "held")),
-                objectives,
+                objectives, objectives,
                 new RealizationSummary(1, 1),
                 Set.of(), Set.of(), Set.of("gating"), 80, Map.of(),
                 // No probes and no budgets were declared, so these two measured nothing.

@@ -149,15 +149,9 @@ public final class PhenotypeFitnessScorer {
         // made the two diverge: summing the measured weights as doubles gives 0.9000000000000001,
         // and a candidate landing exactly on the threshold came out at 0.7999999999999999 and was
         // discarded. Promotion must not depend on the summation order of the weight constants, and
-        // the decision must agree with the magnitude that gets stored, ranked and reported.
+        // the decision uses the same exact weighting for its promotion-specific objectives.
         BigDecimal magnitude = weightedMagnitude(phenotype, measuredObjectives);
-        Map<String, Double> promotionObjectives = new LinkedHashMap<>(phenotype.objectiveScores());
-        if (!phenotype.heldOutCaseNames().isEmpty()) {
-            long passed = gatingBehaviorCases.stream().filter(c -> c.status() == CheckStatus.PASSED).count();
-            promotionObjectives.put(FitnessSignalId.objective("task_success").canonical(),
-                    gatingBehaviorCases.isEmpty() ? 0.0 : (double) passed / gatingBehaviorCases.size());
-        }
-        BigDecimal promotionScore = weightedMagnitude(promotionObjectives, measuredObjectives);
+        BigDecimal promotionScore = weightedMagnitude(phenotype.promotionObjectiveScores(), measuredObjectives);
         FitnessDecision decision = gatesPassed && promotionScore.compareTo(BigDecimal.valueOf(PROMOTION_THRESHOLD)) >= 0
                 ? FitnessDecision.PROMOTE
                 : FitnessDecision.DISCARD;

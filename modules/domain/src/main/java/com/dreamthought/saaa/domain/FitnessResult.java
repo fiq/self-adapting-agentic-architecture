@@ -26,7 +26,13 @@ public record FitnessResult(
 
     public FitnessResult(Candidate candidate, EvaluationEvidence evidence, Map<String, Double> objectives,
             FitnessScore fitnessScore, ScoringContext scoringContext) {
-        this(candidate, evidence, objectives, fitnessScore, scoringContext, fitnessScore.rawMagnitude());
+        this(candidate, evidence, objectives, fitnessScore, scoringContext, defaultPromotion(fitnessScore, scoringContext));
+    }
+
+    private static java.math.BigDecimal defaultPromotion(FitnessScore score, ScoringContext context) {
+        Objects.requireNonNull(context, "scoringContext");
+        if (!context.heldOutCaseNames().isEmpty()) throw new IllegalArgumentException("promotion score required for held-out cases");
+        return score.rawMagnitude();
     }
 
     /** The fingerprint this result may be compared against. */

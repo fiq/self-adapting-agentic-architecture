@@ -171,7 +171,7 @@ public final class JournalReporter implements EvolutionReporter {
                 | score | %s |
                 %s| decision | %s |
 
-                Scored %s%s against a threshold of 0.80.
+                %s
                 """.formatted(
                         Instant.now(clock),
                         candidateId,
@@ -190,8 +190,10 @@ public final class JournalReporter implements EvolutionReporter {
                         result.promotionScore().compareTo(result.fitnessScore().rawMagnitude()) == 0 ? ""
                                 : "| promotion score | " + result.promotionScore() + " |\n",
                         result.decision(),
-                        result.promotionScore().compareTo(result.fitnessScore().rawMagnitude()) == 0 ? "" : "promotion score ",
-                        result.promotionScore());
+                        result.promotionScore().compareTo(result.fitnessScore().rawMagnitude()) == 0
+                                ? "Scored " + result.promotionScore() + " against a threshold of 0.80."
+                                : "Promotion score " + result.promotionScore() + " against a threshold of 0.80 (fitness "
+                                        + result.fitnessScore().rawMagnitude() + " counts held-out cases and is what ranks)." );
     }
 
     private void append(String text) {
