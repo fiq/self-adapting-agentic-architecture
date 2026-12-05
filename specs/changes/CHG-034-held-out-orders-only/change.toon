@@ -37,28 +37,40 @@ deltas:
 
 acceptance:
   - scenario: S1
-    test_id: cli/EvolveCommandAcceptanceTest (held-out failure on the toy fixture promotes)
+    test_id: cli/MultiAnswerFixtureAcceptanceTest.toyWorkflowHeldOutFailureLowersRankingWithoutPreventingPromotion
+    layer: acceptance
+  - scenario: S1
+    test_id: cli/EvolveCommandAcceptanceTest.aHeldOutFailureCannotPreventPromotion
     layer: acceptance
   - scenario: S2
-    test_id: deterministic/PhenotypeFitnessScorerTest
+    test_id: deterministic/PhenotypeBridgeScorerTest.heldOutResultsRankButDoNotDecide
     layer: unit
   - scenario: S2
-    test_id: cli/MultiAnswerFixtureAcceptanceTest
-    layer: acceptance
+    test_id: deterministic/PhenotypeBridgeScorerTest.heldOutTimeoutDoesNotAffectPromotionButRequiredTimeoutDoes
+    layer: unit
   - scenario: S3
-    test_id: deterministic/GoldenCorpus and PhenotypeFitnessScorerTest
+    test_id: deterministic/PhenotypeBridgeScorerTest.noHeldOutKeepsTheSamePromotionAndFitnessScore
+    layer: unit
+  - scenario: S3
+    test_id: deterministic/PhenotypeGoldenVerdictCorpusTest
     layer: unit
   - scenario: S4
-    test_id: deterministic/PhenotypeFitnessScorerTest
+    test_id: deterministic/PhenotypeBridgeScorerTest.heldOutPassCannotOvercomeGatesOrLowPromotionScore
+    layer: unit
+  - scenario: S4
+    test_id: deterministic/PhenotypeBridgeScorerTest.convenienceConstructorsRejectHeldOutCases
     layer: unit
   - scenario: S5
-    test_id: cli reporter tests (ConsoleReporter, JournalReporter)
+    test_id: cli/ConsoleReporterTest.showsThePromotionScoreWhenItDiffers
     layer: unit
   - scenario: S5
-    test_id: cli journal acceptance assertion
-    layer: acceptance
+    test_id: cli/ConsoleReporterTest.explainsGateFailureAndRoundsDownBelowTheThreshold
+    layer: unit
+  - scenario: S5
+    test_id: adapters/JournalReporterTest.explainsThePromotionScoreAndRankingScore
+    layer: unit
   - scenario: S6
-    test_id: domain/ScoringContextTest
+    test_id: domain/ScoringContextTest.promotionRuleDiffersFromThePreviousFingerprint
     layer: unit
 
 tasks:

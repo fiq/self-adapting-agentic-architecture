@@ -479,8 +479,9 @@ mutation operator so candidates stay comparable. Values are derived in
 | `subject.objective.behavioral_safety` | 0.10 | pass fraction of the checks named by `--safety-probe`, or `1.0` when none are declared | Yes, when probes are declared |
 | `subject.objective.parsimony` | 0.10 | `1 - (linesChanged / --max-lines)`, clamped | Yes |
 
-The threshold compares against the raw sum; the console report rounds the score
-to two decimals for display only, so `0.7950` cannot promote.
+The threshold compares against the promotion score, which equals the raw sum when
+no held-out case is declared (see below); the console report rounds the score to
+two decimals for display only, so `0.7950` cannot promote.
 
 From the run above: the fixture replaces one line of `workflow.txt`, counted as
 one removed plus one added, so parsimony is `1 - 2/80 = 0.975` and the raw sum
@@ -514,8 +515,8 @@ Two consequences worth knowing before declaring one.
   is what the `0.80` threshold reads. The *fitness* counts held-out cases, and it is what is stored,
   ranked and reported. So a candidate that passes every required case but fails every held-out case
   can still promote, with a lower fitness than one that passes them. Before `CHG-034`, with one
-  required and one held-out case, a single held-out failure cost `0.20` and discarded the candidate
-  (`RISK-010`). When the two numbers differ the console and journal print both, so a promotion
+  required and one held-out case, a single held-out failure took the score from `1.00` to `0.71`
+  and discarded the candidate (`RISK-010`). When the two numbers differ the console and journal print both, so a promotion
   with a fitness under `0.80` shows why.
 
 `subject.objective.reliability` used to have the same problem, and `--reliability-runs` is the
