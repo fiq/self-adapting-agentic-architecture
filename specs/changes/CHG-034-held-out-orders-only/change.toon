@@ -1,0 +1,94 @@
+change:
+  id: CHG-034
+  title: Held-out cases order candidates and never decide promotion
+  status: proposed
+  intent: Answer RISK-010 with No. A held-out case runs, is recorded and counts towards task_success for ranking, but it cannot turn PROMOTE into DISCARD. The promotion threshold is compared against a promotion score computed as if the held-out cases had not been declared; the full score, held-out cases included, is what is stored, ranked and reported as the candidate's fitness.
+  audience_level: developer
+  relates_to:
+    - RISK-010
+    - RISK-008
+    - ADR-0002
+    - CON-002
+    - PAT-004
+
+deltas:
+  - op: MODIFIED
+    capability: mutation-fitness-loop
+    requirement: A candidate whose gates pass promotes when its promotion score reaches PROMOTION_THRESHOLD, where the promotion score is the weighted score with task_success measured over the gating behaviour cases only. The recorded fitness magnitude still counts held-out cases, and ranking orders by it. With no held-out cases declared the two scores are identical and every decision is unchanged.
+    scenarios:
+      - id: S1
+        when: on the toy fixture a candidate passes workflow-check and fails the held-out publish-gated case (the RISK-010 reproduction)
+        then: it PROMOTEs, and its recorded fitness magnitude is still lower than the same candidate scored without the held-out case
+      - id: S2
+        when: two candidates both pass every gate and differ only in held-out results
+        then: both PROMOTE and the one passing more held-out cases ranks first
+      - id: S3
+        when: no held-out case is declared
+        then: the promotion score equals the fitness magnitude and the decision is exactly what it was before this change (golden corpus unchanged)
+      - id: S4
+        when: a candidate fails a gate, or its promotion score is below the threshold for reasons other than held-out cases (for example parsimony)
+        then: it still DISCARDs; held-out cases cannot rescue a candidate either
+      - id: S5
+        when: a decision is recorded
+        then: the journal and the console say which number was compared with the threshold (the promotion score) and which was ranked (the fitness), so a reader can see why a candidate with a fitness below 0.80 promoted
+      - id: S6
+        when: two results are scored under the old rule and the new rule
+        then: their scoring fingerprints differ, so a generation cannot mix them
+
+acceptance:
+  - scenario: S1
+    test_id: cli/MultiAnswerFixtureAcceptanceTest.toyWorkflowHeldOutFailureLowersRankingWithoutPreventingPromotion
+    layer: acceptance
+  - scenario: S1
+    test_id: cli/EvolveCommandAcceptanceTest.aHeldOutFailureCannotPreventPromotion
+    layer: acceptance
+  - scenario: S2
+    test_id: deterministic/PhenotypeBridgeScorerTest.heldOutResultsRankButDoNotDecide
+    layer: unit
+  - scenario: S2
+    test_id: deterministic/PhenotypeBridgeScorerTest.heldOutTimeoutDoesNotAffectPromotionButRequiredTimeoutDoes
+    layer: unit
+  - scenario: S3
+    test_id: deterministic/PhenotypeBridgeScorerTest.noHeldOutKeepsTheSamePromotionAndFitnessScore
+    layer: unit
+  - scenario: S3
+    test_id: deterministic/PhenotypeGoldenVerdictCorpusTest
+    layer: unit
+  - scenario: S4
+    test_id: deterministic/PhenotypeBridgeScorerTest.heldOutPassCannotOvercomeGatesOrLowPromotionScore
+    layer: unit
+  - scenario: S4
+    test_id: deterministic/PhenotypeBridgeScorerTest.convenienceConstructorsRejectHeldOutCases
+    layer: unit
+  - scenario: S5
+    test_id: cli/ConsoleReporterTest.showsThePromotionScoreWhenItDiffers
+    layer: unit
+  - scenario: S5
+    test_id: cli/ConsoleReporterTest.explainsGateFailureAndRoundsDownBelowTheThreshold
+    layer: unit
+  - scenario: S5
+    test_id: adapters/JournalReporterTest.explainsThePromotionScoreAndRankingScore
+    layer: unit
+  - scenario: S6
+    test_id: domain/ScoringContextTest.promotionRuleDiffersFromThePreviousFingerprint
+    layer: unit
+
+tasks:
+  - id: T1
+    slice: Scorer computes the promotion score and decides on it; FitnessScore or the result records both numbers; ScoringContext fingerprint covers the rule
+    status: completed
+  - id: T2
+    slice: Journal, console and ledger show the promotion score beside the fitness
+    status: completed
+  - id: T3
+    slice: README held-out section, --held-out-case help, fixture READMEs, RISK-010 closed, ADR-0002 both copies, wiki
+    status: completed
+
+non_goals:
+  - changing PROMOTION_THRESHOLD or any weight
+  - a sealed post-ranking test set (a separate change)
+  - RISK-008 (held-out cases depending on mutation scope)
+
+risks:
+  - A candidate can now promote with a recorded fitness below 0.80. That is intended, and S5 exists so the output says why rather than looking like a threshold bug.
+  - Existing stored ledgers hold decisions made under the old rule. The fingerprint change (S6) keeps them from being ranked together with new ones; nothing rewrites them.

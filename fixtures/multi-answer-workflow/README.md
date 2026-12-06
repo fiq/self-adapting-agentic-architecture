@@ -71,8 +71,10 @@ held-out case rewards a different knob, so no small edit passes all three.
 
 ## The promotion arithmetic
 
-A candidate promotes when every required case passes **and** its score reaches
-`PhenotypeFitnessScorer.PROMOTION_THRESHOLD`, which is `0.80`.
+A candidate promotes when every required case passes **and** its promotion
+score reaches `PhenotypeFitnessScorer.PROMOTION_THRESHOLD`, which is `0.80`. The
+promotion score leaves held-out cases out (`CHG-034`); the score below, which
+counts them, is the one that ranks.
 
 With no probes or benchmarks declared, three objectives are measured:
 
@@ -86,13 +88,12 @@ The score is their weighted sum divided by `0.70`, the weight actually measured.
 So one held-out failure costs `0.40 / 7 / 0.70`, about `0.082`, and two cost
 about `0.163`.
 
-- **One failure promotes:** `review-and-staged-rollout` scores 0.911.
-- **Two failures still promote, but only just:** `tests-only` and the canned
-  mutation score 0.833, a margin of about 0.033.
-- **The margin is fragile.** Adding a held-out case they fail would drop them
-  below 0.80. So would a much larger diff.
-- **Few cases is the trap.** With one required and one held-out case, a single
-  held-out failure costs about 0.286 and discards. That is RISK-010.
+- **One failure:** `review-and-staged-rollout` scores 0.911.
+- **Two failures:** `tests-only` and the canned mutation score 0.833.
+- **Held-out failures never discard.** Every answer here passes every required
+  case, so its promotion score is close to 1.0 whatever the held-out cases say.
+  Before `CHG-034` a held-out failure could push a candidate under 0.80 and
+  discard it (`RISK-010`); now it only moves the candidate down the ranking.
 
 The scores above follow from this arithmetic. The acceptance test checks the
 decisions and the order of the scores, not the exact values.

@@ -149,10 +149,10 @@ public final class PhenotypeFitnessScorer {
         // made the two diverge: summing the measured weights as doubles gives 0.9000000000000001,
         // and a candidate landing exactly on the threshold came out at 0.7999999999999999 and was
         // discarded. Promotion must not depend on the summation order of the weight constants, and
-        // the decision must agree with the magnitude that gets stored, ranked and reported.
+        // the decision uses the same exact weighting for its promotion-specific objectives.
         BigDecimal magnitude = weightedMagnitude(phenotype, measuredObjectives);
-        double rawScore = magnitude.doubleValue();
-        FitnessDecision decision = gatesPassed && rawScore >= PROMOTION_THRESHOLD
+        BigDecimal promotionScore = weightedMagnitude(phenotype.promotionObjectiveScores(), measuredObjectives);
+        FitnessDecision decision = gatesPassed && promotionScore.compareTo(BigDecimal.valueOf(PROMOTION_THRESHOLD)) >= 0
                 ? FitnessDecision.PROMOTE
                 : FitnessDecision.DISCARD;
 
@@ -188,7 +188,7 @@ public final class PhenotypeFitnessScorer {
 
         return new FitnessResult(candidate, phenotype.evidence(), objectives,
                 new FitnessScore(magnitude, decision),
-                scoringContext);
+                scoringContext, promotionScore);
     }
 
     /**
@@ -238,8 +238,7 @@ public final class PhenotypeFitnessScorer {
      *
      * <p>Summing the weights as doubles gives {@code 0.7000000000000001} for the default measured
      * set, and dividing by that yields {@code 0.9999999999999999} where the answer is exactly one.
-     * The magnitude is exact because it is the number stored, ranked, reported and — since the
-     * double gate path was removed — the number the decision is taken from.
+     * Both magnitudes use exact weights so neither ranking nor promotion depends on summation order.
      */
     private static BigDecimal measuredWeight(List<FitnessObjective> objectiveSet) {
         return objectiveSet.stream()
@@ -261,14 +260,17 @@ public final class PhenotypeFitnessScorer {
     /**
      * The weighted magnitude, renormalised over the objectives this run measured.
      *
-     * <p>This is the only arithmetic path. The decision reads it too, so a candidate's stored score
-     * and its promote-or-discard verdict cannot disagree — they did, at the threshold, when the
-     * decision accumulated its own double sum.
+     * <p>The recorded and promotion scores use this same arithmetic path; only task success differs
+     * when held-out cases are declared.
      */
     private static BigDecimal weightedMagnitude(PhenotypeEvidence phenotype, List<FitnessObjective> objectiveSet) {
+        return weightedMagnitude(phenotype.objectiveScores(), objectiveSet);
+    }
+
+    private static BigDecimal weightedMagnitude(Map<String, Double> scores, List<FitnessObjective> objectiveSet) {
         return objectiveSet.stream()
                 .map(objective -> {
-                    Double measured = phenotype.objectiveScores().get(objective.id());
+                    Double measured = scores.get(objective.id());
                     return isFraction(measured)
                             ? BigDecimal.valueOf(objective.weight()).multiply(BigDecimal.valueOf(measured))
                             : BigDecimal.ZERO;

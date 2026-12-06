@@ -76,6 +76,7 @@ public record ScoringContext(
      */
     public String fingerprint() {
         var canonical = new StringBuilder();
+        field(canonical, "promotion-rule:gating-cases-v1");
         for (FitnessObjective objective : objectives) {
             field(canonical, objective.id());
             field(canonical, Double.toString(objective.weight()));

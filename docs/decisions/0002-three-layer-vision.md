@@ -72,7 +72,8 @@ duplicates stop counting as a population. `CHG-032` adds the second.
 `fixtures/multi-answer-workflow`, where three hand-written answers each pass
 every required case and, separated by held-out cases, score 0.989, 0.911 and
 0.833. The lowest clears the 0.80 threshold by about 0.033, and there are enough
-cases that one held-out failure still promotes (`RISK-010`). Those are
+cases that one held-out failure still promotes (`RISK-010`; since `CHG-034` no
+held-out failure can discard a candidate, it only lowers its rank). Those are
 reference answers, so they show the scorer *can* separate candidates there,
 not that a model will produce different ones. Iterated generations, elitism and an archive of
 best-so-far are also missing and need their own decision about what survives.

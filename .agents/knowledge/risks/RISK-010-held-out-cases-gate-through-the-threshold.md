@@ -2,7 +2,7 @@
 id: RISK-010
 type: risk
 title: A held-out case gates nothing directly but can still decide promotion through the threshold
-status: open
+status: obsolete
 summary: A failing held-out case lowers task_success, and promotion also requires the score to reach PROMOTION_THRESHOLD (0.80). With few behaviour cases one held-out failure is enough to DISCARD a candidate that passed every gate, so "gates nothing" in the --held-out-case help is true of the gates and false of the decision.
 owners:
   - architect
@@ -60,3 +60,17 @@ One decision: is a held-out case allowed to change PROMOTE to DISCARD?
   visible to the person choosing them.
 
 Not fixed in the change that found it, which only hardens a test fixture.
+
+## Resolution (2026-12-05)
+
+The user answered **no**: a held-out case may not change PROMOTE to DISCARD.
+`CHG-034` implements it.
+
+- **Promotion score.** The threshold reads a score computed as if no held-out
+  case had been declared: `task_success` over the required cases, and
+  reliability ignoring held-out checks.
+- **Fitness.** The stored and ranked score still counts held-out cases.
+- **Output.** When the two differ, the console and journal print both.
+
+Re-running the reproduction above now promotes, with a fitness of 0.71 and a
+promotion score above 0.80.

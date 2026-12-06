@@ -1,6 +1,8 @@
 package com.dreamthought.saaa.cli;
 
 import com.dreamthought.saaa.deterministic.EvolutionReporter;
+import com.dreamthought.saaa.deterministic.PhenotypeFitnessScorer;
+import com.dreamthought.saaa.domain.FitnessDecision;
 import com.dreamthought.saaa.domain.Candidate;
 import com.dreamthought.saaa.domain.EvaluationEvidence;
 import com.dreamthought.saaa.domain.FitnessResult;
@@ -8,6 +10,8 @@ import com.dreamthought.saaa.domain.Mutation;
 import com.dreamthought.saaa.domain.RankedGeneration;
 import com.dreamthought.saaa.domain.RetrievalBundle;
 import java.io.PrintWriter;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Objects;
 
 /** Prints one line per stage. Printing belongs here, never in the deterministic layer. */
@@ -42,7 +46,17 @@ public final class ConsoleReporter implements EvolutionReporter {
 
     @Override
     public void scored(FitnessResult result) {
-        out.printf("  score      %.2f%n", result.fitnessScore().rawMagnitude());
+        if (result.promotionScore().compareTo(result.fitnessScore().rawMagnitude()) != 0) {
+            boolean meetsThreshold = result.promotionScore().compareTo(BigDecimal.valueOf(
+                    PhenotypeFitnessScorer.PROMOTION_THRESHOLD)) >= 0;
+            String gateFailure = meetsThreshold && result.decision() == FitnessDecision.DISCARD
+                    ? ", but a gate failed" : "";
+            out.printf("  score      %.2f  ranks; promotion %s %s %.2f decides%s%n",
+                    result.fitnessScore().rawMagnitude(), result.promotionScore().setScale(2, RoundingMode.FLOOR),
+                    meetsThreshold ? ">=" : "<", PhenotypeFitnessScorer.PROMOTION_THRESHOLD, gateFailure);
+        } else {
+            out.printf("  score      %.2f%n", result.fitnessScore().rawMagnitude());
+        }
         out.printf("  %s%n", result.decision());
         out.flush();
     }

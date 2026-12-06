@@ -87,7 +87,7 @@ public final class EvolveCommand implements Callable<Integer> {
     private List<String> safetyProbes = new ArrayList<>();
 
     @Option(names = "--held-out-case",
-            description = "Behaviour case that runs and scores but decides no gate. Repeatable. "
+            description = "Behaviour case that runs and ranks, but never decides promotion. Repeatable. "
                     + "A failing held-out case lowers task_success without discarding the candidate, "
                     + "so two candidates that both pass every required case remain comparable. A "
                     + "held-out case that did not run counts as failed, and one that must hold "

@@ -90,6 +90,15 @@ public final class PhenotypeBridgeScorer implements FitnessScorer {
                 () -> budgetScore(evidence.benchmarks()));
         objectives.put(FitnessSignalId.objective("parsimony").canonical(), parsimony(realization));
 
+        var promotionObjectives = new LinkedHashMap<>(objectives);
+        promotionObjectives.put(FitnessSignalId.objective("task_success").canonical(), passedFraction(behaviorCases.stream()
+                .filter(c -> !config.heldOutCaseNames().contains(c.id())).toList()));
+        if (config.reliabilityRuns() <= 1) {
+            promotionObjectives.put(FitnessSignalId.objective("reliability").canonical(),
+                    evidence.checks().stream().filter(c -> !config.heldOutCaseNames().contains(c.name()))
+                            .noneMatch(c -> c.status() == CheckStatus.TIMED_OUT) ? 1.0 : 0.0);
+        }
+
         // A safety probe is a check, and every failing check fails the deterministic-checks gate, so
         // a probe left gating would discard rather than grade. Probes are withheld from the gate for
         // the same reason behaviour cases are separated from build health: they answer a different
@@ -97,7 +106,7 @@ public final class PhenotypeBridgeScorer implements FitnessScorer {
         // which does gate. The probe stays in the evidence either way, so a lowered safety score can
         // always be traced to the probe that produced it.
         var phenotype = new PhenotypeEvidence(
-                evidence, behaviorCases, objectives, realization, nonGatingCheckNames(),
+                evidence, behaviorCases, objectives, promotionObjectives, realization, nonGatingCheckNames(),
                 config.heldOutCaseNames(),
                 config.behaviorCaseNames(), config.maxLinesChanged(), config.benchmarkBudgets(),
                 unmeasured);

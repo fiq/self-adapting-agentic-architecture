@@ -1,6 +1,7 @@
 package com.dreamthought.saaa.adapters.journal;
 
 import com.dreamthought.saaa.deterministic.EvolutionReporter;
+import com.dreamthought.saaa.deterministic.PhenotypeFitnessScorer;
 import com.dreamthought.saaa.domain.AgentUsage;
 import com.dreamthought.saaa.domain.Candidate;
 import com.dreamthought.saaa.domain.EvaluationEvidence;
@@ -169,9 +170,9 @@ public final class JournalReporter implements EvolutionReporter {
                 | checks | %s |
                 | usage | input tokens: %s; output tokens: %s; credits: %s; wall clock: %s; retries: %s; price: %s |
                 | score | %s |
-                | decision | %s |
+                %s| decision | %s |
 
-                Scored %s against a threshold of 0.80.
+                %s
                 """.formatted(
                         Instant.now(clock),
                         candidateId,
@@ -187,8 +188,13 @@ public final class JournalReporter implements EvolutionReporter {
                         usage.priceIdentity().map(price -> price.provider() + " / " + price.model())
                                 .orElse("unavailable"),
                         result.fitnessScore().rawMagnitude(),
+                        result.promotionScore().compareTo(result.fitnessScore().rawMagnitude()) == 0 ? ""
+                                : "| promotion score | " + result.promotionScore() + " |\n",
                         result.decision(),
-                        result.fitnessScore().rawMagnitude());
+                        result.promotionScore().compareTo(result.fitnessScore().rawMagnitude()) == 0
+                                ? "Scored " + result.promotionScore() + " against a threshold of " + String.format(java.util.Locale.ROOT, "%.2f", PhenotypeFitnessScorer.PROMOTION_THRESHOLD) + "."
+                                : "Promotion score " + result.promotionScore() + " against a threshold of " + String.format(java.util.Locale.ROOT, "%.2f", PhenotypeFitnessScorer.PROMOTION_THRESHOLD) + " (fitness "
+                                        + result.fitnessScore().rawMagnitude() + " counts held-out cases and is what ranks)." );
     }
 
     private void append(String text) {

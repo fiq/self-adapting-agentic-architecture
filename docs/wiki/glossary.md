@@ -92,9 +92,9 @@ candidate in one must share a scoring fingerprint.
 A behaviour case, given with `--held-out-case`, that runs and is scored but
 decides no gate. A failing one lowers `task_success` without discarding the
 candidate, so two candidates that pass every required case can still score
-differently (`CHG-024`). One that did not run counts as failed. Promotion still
-needs the whole score to reach the 0.80 threshold, so a held-out failure can
-indirectly discard a candidate (`RISK-010`).
+differently (`CHG-024`). One that did not run counts as failed. Since `CHG-034`
+promotion reads a score computed without held-out cases, so a held-out case
+ranks candidates and never decides promotion (`RISK-010`, closed).
 
 
 ## Invariant

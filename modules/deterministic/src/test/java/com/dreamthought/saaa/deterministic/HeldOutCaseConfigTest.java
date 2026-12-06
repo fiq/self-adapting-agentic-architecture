@@ -68,10 +68,10 @@ final class HeldOutCaseConfigTest {
                 java.util.List.of(
                         BehaviorCaseEvidence.passed("gating", "held"),
                         BehaviorCaseEvidence.failed("held_out", "did not hold")),
-                Map.of(),
+                Map.of(), Map.of(),
                 new com.dreamthought.saaa.domain.RealizationSummary(1, 1),
                 Set.of("held_out"),
-                Set.of("held_out"));
+                Set.of("held_out"), Set.of(), 1, Map.of(), Set.of());
 
         assertThat(phenotype.gatingBehaviorCases())
                 .as("the gate must not see the held-out case")

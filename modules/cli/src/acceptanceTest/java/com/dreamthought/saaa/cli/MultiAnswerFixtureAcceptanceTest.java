@@ -94,6 +94,35 @@ final class MultiAnswerFixtureAcceptanceTest {
         assertThat(outcome.score()).isGreaterThanOrEqualTo(new BigDecimal("0.80"));
     }
 
+    /** CHG-034 S1: reproduce RISK-010 using the shipped toy workflow and its real checks. */
+    @Test
+    void toyWorkflowHeldOutFailureLowersRankingWithoutPreventingPromotion(@TempDir Path tempDir) throws Exception {
+        String plain = evolveToy(tempDir.resolve("plain"), false);
+        String heldOut = evolveToy(tempDir.resolve("held-out"), true);
+
+        // The scorer counts a declared case with no evidence as failed, so the lower score below
+        // proves nothing unless the held-out script really ran. The journal lists executed checks only.
+        assertThat(Pattern.compile("(?<![\\w-])publish-gated FAILED").matcher(heldOut).find())
+                .as("publish-gated must run and fail, not be scored from absence:%n%s", heldOut)
+                .isTrue();
+        assertThat(rowOf(heldOut, "decision")).isEqualTo("PROMOTE");
+        assertThat(new BigDecimal(rowOf(heldOut, "score")))
+                .isLessThan(new BigDecimal(rowOf(plain, "score")));
+        assertThat(new BigDecimal(rowOf(heldOut, "promotion score")))
+                .isEqualByComparingTo(new BigDecimal(rowOf(plain, "score")));
+    }
+
+    private static String evolveToy(Path root, boolean heldOut) throws Exception {
+        Path repo = root.resolve("repo");
+        Path target = copyFixture(repo.resolve("fixture"), "toy-workflow");
+        initRepo(repo);
+        var arguments = new ArrayList<>(List.of("saaa-evolve", target.toString(), "--profile", "fixture",
+                "--run-id", "toy-risk", "--behaviour-case", "workflow-check"));
+        if (heldOut) arguments.addAll(List.of("--held-out-case", "publish-gated"));
+        assertThat(new CommandLine(new MutationLoopCli()).execute(arguments.toArray(String[]::new))).isZero();
+        return Files.readString(target.resolve("journal.md"));
+    }
+
     /**
      * The checks read the workflow the way a person would, so a live model is judged on what it
      * meant rather than on its spelling: case, spacing and the listed synonyms do not matter, while
@@ -193,7 +222,11 @@ final class MultiAnswerFixtureAcceptanceTest {
 
     /** Copies the shipped fixture, minus anything a run writes, preserving script permissions. */
     private static Path copyFixture(Path destination) throws IOException {
-        Path source = fixtureDir();
+        return copyFixture(destination, "multi-answer-workflow");
+    }
+
+    private static Path copyFixture(Path destination, String name) throws IOException {
+        Path source = fixtureDir().resolveSibling(name);
         try (var paths = Files.walk(source)) {
             for (Path path : (Iterable<Path>) paths::iterator) {
                 Path relative = source.relativize(path);

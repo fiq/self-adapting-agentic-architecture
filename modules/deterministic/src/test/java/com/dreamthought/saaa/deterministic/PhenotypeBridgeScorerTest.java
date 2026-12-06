@@ -177,6 +177,55 @@ final class PhenotypeBridgeScorerTest {
         assertThat(result.decision()).isEqualTo(DISCARD);
     }
 
+    @Test
+    void heldOutResultsRankButDoNotDecide() {
+        var scorer = heldOutScorer(new RealizationSummary(1, 8));
+        var failed = scorer.score(CANDIDATE, evidence(passed("publish-guard", "ok"), failed("hold", "fail")));
+        var passed = scorer.score(CANDIDATE, evidence(passed("publish-guard", "ok"), passed("hold", "ok")));
+        assertThat(failed.decision()).isEqualTo(PROMOTE);
+        assertThat(passed.decision()).isEqualTo(PROMOTE);
+        assertThat(failed.fitnessScore().rawMagnitude()).isLessThan(failed.promotionScore());
+        assertThat(passed.fitnessScore().rawMagnitude()).isGreaterThan(failed.fitnessScore().rawMagnitude());
+    }
+
+    @Test
+    void heldOutTimeoutDoesNotAffectPromotionButRequiredTimeoutDoes() {
+        var scorer = heldOutScorer(new RealizationSummary(1, 8));
+        var held = scorer.score(CANDIDATE, evidence(passed("publish-guard", "ok"), timedOut("hold", "timeout")));
+        var required = scorer.score(CANDIDATE, evidence(timedOut("publish-guard", "timeout"), passed("hold", "ok")));
+        assertThat(held.decision()).isEqualTo(PROMOTE);
+        assertThat(required.decision()).isEqualTo(DISCARD);
+    }
+
+    @Test
+    void noHeldOutKeepsTheSamePromotionAndFitnessScore() {
+        var result = scorer(new RealizationSummary(1, 8), 80).score(CANDIDATE,
+                evidence(passed("publish-guard", "ok")));
+        assertThat(result.promotionScore()).isEqualByComparingTo(result.fitnessScore().rawMagnitude());
+    }
+
+    @Test
+    void heldOutPassCannotOvercomeGatesOrLowPromotionScore() {
+        var checks = evidence(failed("build", "fail"), passed("publish-guard", "ok"), passed("hold", "ok"));
+        assertThat(heldOutScorer(new RealizationSummary(1, 8)).score(CANDIDATE, checks).decision()).isEqualTo(DISCARD);
+        var lowScorer = new PhenotypeBridgeScorer(candidate -> new RealizationSummary(1, 80),
+                new ScoringConfig(Set.of("publish-guard"), 80, Map.of("latency", 50.0), Set.of(), 1, Set.of("hold")));
+        var low = lowScorer.score(CANDIDATE, new EvaluationEvidence(
+                List.of(passed("publish-guard", "ok"), passed("hold", "ok")),
+                List.of(BenchmarkEvidence.measurement("latency", 100.0, "ms")), Instant.EPOCH));
+        assertThat(low.promotionScore()).isLessThan(java.math.BigDecimal.valueOf(0.80));
+        assertThat(low.decision()).isEqualTo(DISCARD);
+    }
+
+    private static PhenotypeBridgeScorer heldOutScorer(RealizationSummary summary) {
+        return new PhenotypeBridgeScorer(candidate -> summary,
+                new ScoringConfig(Set.of("publish-guard"), 80, Map.of(), Set.of(), 1, Set.of("hold")));
+    }
+
+    private static EvaluationEvidence evidence(com.dreamthought.saaa.domain.CheckEvidence... checks) {
+        return new EvaluationEvidence(List.of(checks), List.of(), Instant.EPOCH);
+    }
+
     private static PhenotypeBridgeScorer scorer(RealizationSummary summary, int maxLinesChanged) {
         return new PhenotypeBridgeScorer(
                 candidate -> summary,

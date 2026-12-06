@@ -264,7 +264,7 @@ the deliberate exception: it is the interactive session client invoked as
 | `--profile` | `fixture` | `fixture`, `openai-compatible` or `acp` |
 | `--workflow-file` | `workflow.txt` | the file inside the target folder being replaced |
 | `--behaviour-case` | required | check name that hard-gates promotion; repeatable |
-| `--held-out-case` | optional | check name that runs and scores but gates nothing, so `task_success` can separate two candidates that both pass every required case; repeatable |
+| `--held-out-case` | optional | check name that runs and ranks but never decides promotion, so `task_success` can separate two candidates that both pass every required case; repeatable (`CHG-034`) |
 | `--max-lines` | `80` | change budget; both a pre-realisation validator and the parsimony denominator |
 | `--retrieval` | `NONE` | `NONE`, `VECTOR`, `GRAPH` or `HYBRID` |
 | `--task` | a bounded default goal | intent passed to retrieval and to the model prompt |
@@ -431,13 +431,14 @@ candidate --> hard gates pass? --no--> discard
                     |
                    yes
                     v
-              weighted sum >= 0.80? --no--> discard
+            promotion score >= 0.80? --no--> discard
                     |
                    yes --> promote
 
-eligible(c) = every hard gate passes
-fitness(c)  = Σ weight_i × objective_i(c)
-promote(c)  = eligible(c) and fitness(c) >= 0.80
+eligible(c)  = every hard gate passes
+fitness(c)   = Σ weight_i × objective_i(c) / Σ weight_i     (measured objectives only)
+promotion(c) = fitness(c) with held-out cases left out of task_success
+promote(c)   = eligible(c) and promotion(c) >= 0.80
 ```
 
 ### Hard gates
@@ -475,16 +476,19 @@ mutation operator so candidates stay comparable. Values are derived in
 |---|---:|---|---|
 | `subject.objective.task_success` | 0.40 | fraction of declared behaviour cases that passed, counting cases named by `--held-out-case` | Yes, when held-out cases are declared |
 | `subject.objective.reliability` | 0.20 | pass fraction across repeated runs of each behaviour case, set by `--reliability-runs`; with one run, `1.0` unless check evidence has status `TIMED_OUT` | Yes, when repeats are asked for |
-| `subject.objective.cost_latency_budget` | 0.20 | worst `budget / measured` over benchmarks, clamped to `[0, 1]`, starting at `1.0` | Only when `--benchmark`/`--benchmark-budget` are given |
-| `subject.objective.behavioral_safety` | 0.10 | pass fraction of the checks named by `--safety-probe`, or `1.0` when none are declared | Yes, when probes are declared |
+| `subject.objective.cost_latency_budget` | 0.20 | worst `budget / measured` over benchmarks, clamped to `[0, 1]`; not measured, so left out of the score, unless a benchmark ran against a declared budget | Only when `--benchmark`/`--benchmark-budget` are given |
+| `subject.objective.behavioral_safety` | 0.10 | pass fraction of the checks named by `--safety-probe`; not measured, so left out of the score, when none are declared | Yes, when probes are declared |
 | `subject.objective.parsimony` | 0.10 | `1 - (linesChanged / --max-lines)`, clamped | Yes |
 
-The threshold compares against the raw sum; the console report rounds the score
-to two decimals for display only, so `0.7950` cannot promote.
+Only measured objectives count: their weighted sum is divided by their total
+weight. The threshold compares against the promotion score, which equals that
+score when no held-out case is declared (see below); the console report rounds
+the score to two decimals for display only, so `0.7950` cannot promote.
 
 From the run above: the fixture replaces one line of `workflow.txt`, counted as
-one removed plus one added, so parsimony is `1 - 2/80 = 0.975` and the raw sum
-is `0.40 + 0.20 + 0.20 + 0.10 + 0.0975 = 0.9975`, reported as `1.00`.
+one removed plus one added, so parsimony is `1 - 2/80 = 0.975`. No safety probe
+or benchmark was declared, so those two are left out: the score is
+`(0.40 + 0.20 + 0.0975) / (0.40 + 0.20 + 0.10) = 0.6975 / 0.70 = 0.9964…`, reported as `1.00`.
 
 ### Why two of those five decide nothing unless asked, and how the largest one was freed
 
@@ -509,12 +513,14 @@ Two consequences worth knowing before declaring one.
   recorded as failed, so one whose script never executed would lower the score from absence rather
   than from measurement. The suite asserts execution separately, before trusting any assertion about
   the score.
-- **The ratio decides how much room there is.** `task_success` carries `0.40`, so one failing case
-  out of `n` costs `0.40/n`. A promotion normally sits near `0.90`, leaving roughly `0.10` above the
-  `0.80` threshold. With three required cases beside one held-out case a held-out failure costs
-  `0.10` and the candidate still promotes; with one of each it costs `0.20` and falls through the
-  floor. That is the intended behaviour — a candidate failing half its cases has not earned a
-  promotion — but "held out" does not mean "free".
+- **A held-out case ranks; it never decides.** Since `CHG-034` the decision uses two numbers. The
+  *promotion score* is the weighted score computed as if no held-out case had been declared, and it
+  is what the `0.80` threshold reads. The *fitness* counts held-out cases, and it is what is stored,
+  ranked and reported. So a candidate that passes every required case but fails every held-out case
+  can still promote, with a lower fitness than one that passes them. Before `CHG-034`, with one
+  required and one held-out case, a single held-out failure took the score from `1.00` to `0.71`
+  and discarded the candidate (`RISK-010`). When the two numbers differ the console and journal print both, so a promotion
+  with a fitness under `0.80` shows why.
 
 `subject.objective.reliability` used to have the same problem, and `--reliability-runs` is the
 answer to it. Ask for more than one run and each behaviour case is executed that many times. The
