@@ -39,8 +39,10 @@ Three concentric layers:
    The first live generations (2026-11-07, toy fixture) measured a spread of
    0.00: one good answer, reached identically by every candidate. Whether a
    population pays needs a target with more than one good answer:
-   `fixtures/multi-answer-workflow` (`CHG-033`) is that target, measured with
-   reference answers only so far. Since `CHG-032` a generation ranks one
+   `fixtures/multi-answer-workflow` (`CHG-033`) is that target. Its first live
+   generation (2026-12-05, `nw5`, five candidates) measured a spread of 0.16:
+   three distinct answers, one duplicate and one near-duplicate differing only
+   by a trailing newline. Since `CHG-032` a generation ranks one
    candidate per distinct set of committed files and records the rest as
    duplicates (see the full ADR and `Q-013`).
 2. **Layer 2** — SAAA exposed as a tool an outer agentic loop can call, so the

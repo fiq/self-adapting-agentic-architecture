@@ -1,23 +1,27 @@
 session:
-  updated: 2026-11-07
-  status: chg_032_033_merged_next_is_live_measurement
-  branch: main after PR #64 (CHG-032); PR #65 (CHG-033) merged before it as 7684e3c
-  worktree: .worktrees/chg-032 and .worktrees/chg-033 are merged and removable once verified clean
-  head: PR #64 merged last, after origin/main was merged into it (not rebased - no force-push was authorised)
+  updated: 2026-12-06
+  status: chg_034_ready_to_merge
+  branch: feat/chg-034-held-out-orders-only (PR #67), main b4a2915 (PR #68, nw5 record) merged in
+  worktree: .worktrees/chg-034
+  head: feat/chg-034-held-out-orders-only, pushed; merge to main after CI
   head_note: 2026-11-07 session, second half. CHG-032 answers Q-013 - candidates are identified by their committed files minus the audit envelope, and repeats are recorded as duplicates rather than ranked or aborting. CHG-033 adds fixtures/multi-answer-workflow, a target with more than one good answer. codex implemented CHG-032 and Sonnet CHG-033; codex and GLM-5.3 reviewed both, every finding was verified and fixed. The implementer first moved the audit envelope out of Git to make trees match; the lead reverted that, because Git deletes that folder with the worktree.
   transport_note: git over ssh for fetch, push and rebase. The key lives in an agent socket under ~/.ssh/agent/ (s.*.agent.*); a fresh shell has SSH_AUTH_SOCK unset, so export it from that socket. gh is used for PR open/ready/merge.
   dirty: false
   pushed: true
 
 goal:
-  current: Measure a live generation on fixtures/multi-answer-workflow now that duplicates are not ranked: does a model produce candidates that differ in ways the scorer can see?
+  current: CHG-034 - held-out cases rank candidates and never decide promotion (RISK-010 answered No, closed). Next - a sealed post-ranking check the score never sees, then iterated generations.
   phase: next_slice_selection
 
 next_actions:
-  - START HERE: #64 (CHG-032) and #65 (CHG-033) are merged. Remove .worktrees/chg-032 and .worktrees/chg-033 after checking they are clean.
-  - Live measurement - run a neuralwatt generation (glm-5.3-flash-flex, --candidates 3 or 5) on fixtures/multi-answer-workflow with its 4 required and 3 held-out cases. Record ranked vs duplicate counts, scores and spread in ADR-0002 "First measurement".
+  - START HERE: CHG-034 (PR #67) closes RISK-010. The threshold compares a promotion score (task_success over required cases only; single-run reliability ignores held-out timeouts); fitness, held-out cases counted, ranks. ScoringContext fingerprint carries promotion-rule:gating-cases-v1, so old and new results do not mix. Ledger persistence of the promotion score was not added (journal and console only).
+  - DONE 2026-12-06 - CHG-034 mutation evidence. (1) PhenotypeBridgeScorer counting held-out TIMED_OUT in promotion reliability: PhenotypeBridgeScorerTest.heldOutTimeoutDoesNotAffectPromotionButRequiredTimeoutDoes failed (deterministic:test), restored, cmp. (2) PhenotypeFitnessScorer deciding on fitness magnitude again: MultiAnswerFixtureAcceptanceTest.toyWorkflowHeldOutFailureLowersRankingWithoutPreventingPromotion failed (cli:acceptanceTest), restored, cmp. (3) EvolveRunner not scheduling held-out cases: the same toy test failed on its 'publish-gated must run' assertion (cli:acceptanceTest), restored, cmp. Implementer-reported mutations for the console, journal and fingerprint tests were not re-run by the lead.
+  - DONE 2026-12-06 - CHG-034 validation: full suite --rerun-tasks 467 tests, 2 skipped (Neo4j), 0 failed; project check exit 0. Review: Implementation by codex workspace-write in three passes. Reviews: codex read-only (two passes, CHANGES REQUESTED then fixed) and neuralwatt kimi-k3.1-pro-flex. Final codex re-check: CHANGES REQUESTED on two items, both fixed - the toy test now proves publish-gated executed; README threshold arithmetic now renormalises over measured objectives (0.6975 / 0.70). Rejected finding, agreed by codex: a test where passing held-out cases lift a sub-threshold candidate cannot be built, because with gates passing every required case passed. The first codex re-check hung on stdin; relaunched with stdin closed.
+  - follow-ups not in CHG-034: a near-duplicate differing only by a trailing newline is ranked separately (nw5 c2/c4) - decide whether candidate identity normalises it; the promotion score is not persisted in the SQLite ledger.
+  - #64, #65, #66 and #68 are merged and their worktrees removed.
+  - DONE 2026-12-05 - live measurement nw5 on fixtures/multi-answer-workflow (glm-5.3-flash-flex, 5 candidates): spread 0.16, three distinct answers, one duplicate caught, one near-duplicate (trailing newline only) ranked separately. Recorded in ADR-0002 Second measurement and docs/wiki/measurements.md. Open follow-ups: should realised-tree identity ignore a trailing newline or whitespace-only difference; and a sealed post-ranking check to show the order is right.
   - CHG-032 fix-review nits (GLM-5.3, APPROVE) not fixed - console says '1 duplicates' for one; console and journal duplicate labels differ in width; RankedGeneration does not check duplicates against unevaluated ids (the loop cannot produce that). Migration 6 was edited in place on the branch, accepted because it never reached main.
-  - RISK-010 - a held-out case gates through the 0.80 threshold although the help says it gates nothing. Needs a decision (may a held-out case flip PROMOTE to DISCARD?), not a fixture change.
+  - RISK-010 - decided 2026-12-05 by the user: no, a held-out case may not flip PROMOTE to DISCARD. Closed by CHG-034.
   - CHG-030 deferred - a proposal rejected on a single-candidate run leaves only the console error line; no journal entry and no raw model text.
   - the default --task text led the model to treat current values as constraints and to guess check vocabulary (nw3); with a stated goal it converged (nw4). Worth a look when choosing the next target.
   - CHG-028 review nits not fixed - an embedded newline in an exception message prints as more than one line, and only adjacent repeats in the cause chain are deduplicated.
