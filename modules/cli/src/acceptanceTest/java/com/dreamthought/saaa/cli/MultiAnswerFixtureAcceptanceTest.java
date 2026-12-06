@@ -100,6 +100,11 @@ final class MultiAnswerFixtureAcceptanceTest {
         String plain = evolveToy(tempDir.resolve("plain"), false);
         String heldOut = evolveToy(tempDir.resolve("held-out"), true);
 
+        // The scorer counts a declared case with no evidence as failed, so the lower score below
+        // proves nothing unless the held-out script really ran. The journal lists executed checks only.
+        assertThat(Pattern.compile("(?<![\\w-])publish-gated FAILED").matcher(heldOut).find())
+                .as("publish-gated must run and fail, not be scored from absence:%n%s", heldOut)
+                .isTrue();
         assertThat(rowOf(heldOut, "decision")).isEqualTo("PROMOTE");
         assertThat(new BigDecimal(rowOf(heldOut, "score")))
                 .isLessThan(new BigDecimal(rowOf(plain, "score")));

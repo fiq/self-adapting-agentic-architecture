@@ -431,13 +431,14 @@ candidate --> hard gates pass? --no--> discard
                     |
                    yes
                     v
-              weighted sum >= 0.80? --no--> discard
+            promotion score >= 0.80? --no--> discard
                     |
                    yes --> promote
 
-eligible(c) = every hard gate passes
-fitness(c)  = Σ weight_i × objective_i(c)
-promote(c)  = eligible(c) and fitness(c) >= 0.80
+eligible(c)  = every hard gate passes
+fitness(c)   = Σ weight_i × objective_i(c) / Σ weight_i     (measured objectives only)
+promotion(c) = fitness(c) with held-out cases left out of task_success
+promote(c)   = eligible(c) and promotion(c) >= 0.80
 ```
 
 ### Hard gates
@@ -475,17 +476,19 @@ mutation operator so candidates stay comparable. Values are derived in
 |---|---:|---|---|
 | `subject.objective.task_success` | 0.40 | fraction of declared behaviour cases that passed, counting cases named by `--held-out-case` | Yes, when held-out cases are declared |
 | `subject.objective.reliability` | 0.20 | pass fraction across repeated runs of each behaviour case, set by `--reliability-runs`; with one run, `1.0` unless check evidence has status `TIMED_OUT` | Yes, when repeats are asked for |
-| `subject.objective.cost_latency_budget` | 0.20 | worst `budget / measured` over benchmarks, clamped to `[0, 1]`, starting at `1.0` | Only when `--benchmark`/`--benchmark-budget` are given |
-| `subject.objective.behavioral_safety` | 0.10 | pass fraction of the checks named by `--safety-probe`, or `1.0` when none are declared | Yes, when probes are declared |
+| `subject.objective.cost_latency_budget` | 0.20 | worst `budget / measured` over benchmarks, clamped to `[0, 1]`; not measured, so left out of the score, unless a benchmark ran against a declared budget | Only when `--benchmark`/`--benchmark-budget` are given |
+| `subject.objective.behavioral_safety` | 0.10 | pass fraction of the checks named by `--safety-probe`; not measured, so left out of the score, when none are declared | Yes, when probes are declared |
 | `subject.objective.parsimony` | 0.10 | `1 - (linesChanged / --max-lines)`, clamped | Yes |
 
-The threshold compares against the promotion score, which equals the raw sum when
-no held-out case is declared (see below); the console report rounds the score to
-two decimals for display only, so `0.7950` cannot promote.
+Only measured objectives count: their weighted sum is divided by their total
+weight. The threshold compares against the promotion score, which equals that
+score when no held-out case is declared (see below); the console report rounds
+the score to two decimals for display only, so `0.7950` cannot promote.
 
 From the run above: the fixture replaces one line of `workflow.txt`, counted as
-one removed plus one added, so parsimony is `1 - 2/80 = 0.975` and the raw sum
-is `0.40 + 0.20 + 0.20 + 0.10 + 0.0975 = 0.9975`, reported as `1.00`.
+one removed plus one added, so parsimony is `1 - 2/80 = 0.975`. No safety probe
+or benchmark was declared, so those two are left out: the score is
+`(0.40 + 0.20 + 0.0975) / (0.40 + 0.20 + 0.10) = 0.6975 / 0.70 = 0.9964…`, reported as `1.00`.
 
 ### Why two of those five decide nothing unless asked, and how the largest one was freed
 
