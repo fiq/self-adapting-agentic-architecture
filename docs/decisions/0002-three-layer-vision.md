@@ -102,8 +102,9 @@ possible, listed values). The held-out cases were not described to the model.
   and was recorded as a duplicate (`CHG-032`).
 - **A near-duplicate was not caught.** c2 and c4 differ only by a newline at
   the end of the file, so they hold different trees and both ranked. Three
-  distinct answers, not four. Whether identity should ignore such
-  differences is open.
+  distinct answers, not four. Since `CHG-037` identity tidies text files
+  (line endings, trailing spaces, trailing blank lines; comments kept), so
+  c2 would now be a duplicate of c4, marked `tidied`.
 - **Every candidate promoted**, including c1 at 0.83 with two held-out failures.
 - **Cost:** 489 input tokens per ask, 758-1413 output, 6-12 s each; 2,445 input
   and 5,022 output tokens and about 47 s of model time for the generation. No

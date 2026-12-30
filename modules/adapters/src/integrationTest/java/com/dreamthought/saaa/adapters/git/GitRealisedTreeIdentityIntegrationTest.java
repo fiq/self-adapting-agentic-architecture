@@ -80,6 +80,50 @@ final class GitRealisedTreeIdentityIntegrationTest {
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("missing");
     }
 
+    @Test
+    void recordsWhetherADuplicateWasExact(@TempDir Path repo) throws Exception {
+        git(repo, "init", "-b", "main");
+        git(repo, "config", "user.name", "Test");
+        git(repo, "config", "user.email", "test@example.invalid");
+        var identity = new GitRealisedTreeIdentity();
+        Path file = repo.resolve("workflow.txt");
+        Files.writeString(file, "first");
+        git(repo, "add", ".");
+        git(repo, "commit", "-m", "first");
+        var first = identity.treeOf(candidate(repo, "first"));
+        git(repo, "commit", "--allow-empty", "-m", "repeat");
+        assertThat(identity.treeOf(candidate(repo, "repeat")).exact()).isEqualTo(first.exact());
+        Files.writeString(file, "first \t\n");
+        git(repo, "commit", "-am", "whitespace");
+        var second = identity.treeOf(candidate(repo, "second"));
+        assertThat(second.tidied()).isEqualTo(first.tidied());
+        assertThat(second.exact()).isNotEqualTo(first.exact());
+        Files.writeString(file, "first\0");
+        git(repo, "commit", "-am", "binary");
+        var binary = identity.treeOf(candidate(repo, "binary"));
+        Files.writeString(file, "first\0\n");
+        git(repo, "commit", "-am", "binary newline");
+        assertThat(identity.treeOf(candidate(repo, "binary2")).tidied()).isNotEqualTo(binary.tidied());
+    }
+
+    /** A symlink's bytes are a path; "target" and "target " are different paths and stay distinct. */
+    @Test
+    void symlinkTargetsAreNotTidied(@TempDir Path repo) throws Exception {
+        git(repo, "init", "-b", "main");
+        git(repo, "config", "user.name", "Test");
+        git(repo, "config", "user.email", "test@example.invalid");
+        var identity = new GitRealisedTreeIdentity();
+        Path link = repo.resolve("link");
+        Files.createSymbolicLink(link, Path.of("target"));
+        git(repo, "add", ".");
+        git(repo, "commit", "-m", "plain");
+        var plain = identity.treeOf(candidate(repo, "plain"));
+        Files.delete(link);
+        Files.createSymbolicLink(link, Path.of("target "));
+        git(repo, "commit", "-am", "trailing space");
+        assertThat(identity.treeOf(candidate(repo, "spaced")).tidied()).isNotEqualTo(plain.tidied());
+    }
+
     private static Candidate candidate(Path repo, String id) {
         return new Candidate(id, "mut-" + id, "main", repo, git(repo, "rev-parse", "HEAD").trim());
     }

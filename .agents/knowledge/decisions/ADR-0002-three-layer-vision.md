@@ -42,7 +42,8 @@ Three concentric layers:
    `fixtures/multi-answer-workflow` (`CHG-033`) is that target. Its first live
    generation (2026-12-05, `nw5`, five candidates) measured a spread of 0.16:
    three distinct answers, one duplicate and one near-duplicate differing only
-   by a trailing newline. A sealed check (`CHG-036`, checks the score never
+   by a trailing newline (merged since `CHG-037`, which tidies text before
+   taking identity and keeps comments). A sealed check (`CHG-036`, checks the score never
    sees) replayed over those candidates agreed on 3 pairs and disagreed on 2:
    the score ranked the five-knob answer third on parsimony, the sealed checks
    rated it best. Since `CHG-032` a generation ranks one

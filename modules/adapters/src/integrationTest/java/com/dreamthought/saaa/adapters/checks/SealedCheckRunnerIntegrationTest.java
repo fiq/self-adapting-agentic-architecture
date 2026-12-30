@@ -57,6 +57,15 @@ final class SealedCheckRunnerIntegrationTest {
         });
     }
 
+    @Test
+    void refusesACheckThatIsNotExecutable(@TempDir Path temp) throws Exception {
+        Path dir = Files.createDirectory(temp.resolve("checks"));
+        Files.writeString(dir.resolve("a.sh"), "#!/bin/sh\nexit 0\n");
+        assertThatThrownBy(() -> new ScriptSealedCheckRunner(dir, Optional.empty(), Duration.ofSeconds(5)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("not executable");
+    }
+
     private static void script(Path dir, String name, String body) throws Exception {
         Files.writeString(dir.resolve(name), "#!/bin/sh\n" + body + "\n").toFile().setExecutable(true);
     }

@@ -218,11 +218,12 @@ public final class SqliteExperimentMetadataStore implements ExperimentMetadataSt
             Connection connection, String runId, int position,
             com.dreamthought.saaa.domain.DuplicateCandidate duplicate) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "insert into generation_duplicates(run_id, position, candidate_id, same_as_candidate_id) values (?, ?, ?, ?)")) {
+                "insert into generation_duplicates(run_id, position, candidate_id, same_as_candidate_id, match_kind) values (?, ?, ?, ?, ?)")) {
             statement.setString(1, runId);
             statement.setInt(2, position);
             statement.setString(3, duplicate.candidateId());
             statement.setString(4, duplicate.sameAsCandidateId());
+            statement.setString(5, duplicate.matchKind().label());
             statement.executeUpdate();
         }
     }
@@ -471,6 +472,18 @@ public final class SqliteExperimentMetadataStore implements ExperimentMetadataSt
                         statement.executeUpdate();
                     }
                 }
+                if (!migrationApplied(connection, 8)) {
+                    execute(connection, "alter table fitness_results add column promotion_score real");
+                    execute(connection, "alter table generation_duplicates add column match_kind text "
+                            + "check (match_kind in ('exact', 'tidied'))");
+                    // Before CHG-037 only byte-identical files were duplicates, so every older row is exact.
+                    execute(connection, "update generation_duplicates set match_kind = 'exact' where match_kind is null");
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "insert into schema_migrations(version) values (?)")) {
+                        statement.setInt(1, 8);
+                        statement.executeUpdate();
+                    }
+                }
                 connection.commit();
             } catch (SQLException exception) {
                 connection.rollback();
@@ -591,14 +604,15 @@ public final class SqliteExperimentMetadataStore implements ExperimentMetadataSt
     private static void writeFitnessResult(Connection connection, FitnessResult result) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement("""
                 insert or replace into fitness_results(
-                  candidate_id, raw_magnitude, decision, scoring_fingerprint, evaluated_at)
-                values (?, ?, ?, ?, ?)
+                  candidate_id, raw_magnitude, decision, scoring_fingerprint, evaluated_at, promotion_score)
+                values (?, ?, ?, ?, ?, ?)
                 """)) {
             statement.setString(1, result.candidate().id());
             statement.setBigDecimal(2, result.fitnessScore().rawMagnitude());
             statement.setString(3, result.decision().name());
             statement.setString(4, result.scoringFingerprint());
             statement.setString(5, result.evidence().evaluatedAt().toString());
+            statement.setDouble(6, result.promotionScore().doubleValue());
             statement.executeUpdate();
         }
     }

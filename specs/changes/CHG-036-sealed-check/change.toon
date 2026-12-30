@@ -1,7 +1,7 @@
 change:
   id: CHG-036
   title: Sealed post-ranking check that the score never sees
-  status: proposed
+  status: delivered
   intent: After a generation is ranked, run a sealed set of checks, kept outside the target repository, against each ranked candidate, and report how far the rank order agrees with the sealed results. Sealed results feed nothing - not the decision, rank, fitness, memory or retrieval - and are reported as evidence, not a verdict. A replay command produces the same report over saved workflow files at no model cost.
   audience_level: developer
   relates_to:

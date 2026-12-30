@@ -119,7 +119,7 @@ public final class JournalReporter implements EvolutionReporter {
         generation.duplicates().forEach(candidate -> lost
                 .append("- duplicate  ").append(candidate.candidateId())
                 .append("  realised the same files as ").append(candidate.sameAsCandidateId())
-                .append("; not ranked\n"));
+                .append(" (").append(candidate.matchKind().label()).append("); not ranked\n"));
 
         return """
 

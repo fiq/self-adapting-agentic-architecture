@@ -7,6 +7,7 @@ dependencies {
     implementation(project(":adapters"))
     implementation(project(":benchmarks"))
     implementation(libs.picocli)
+    implementation(libs.jackson3.databind)
     runtimeOnly(libs.slf4j.nop)
     testImplementation(libs.wiremock)
 }

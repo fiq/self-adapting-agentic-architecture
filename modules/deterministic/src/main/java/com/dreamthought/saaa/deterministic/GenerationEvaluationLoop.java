@@ -71,7 +71,8 @@ public final class GenerationEvaluationLoop {
         var evaluated = new ArrayList<FitnessResult>();
         var unevaluated = new ArrayList<UnevaluatedCandidate>();
         var duplicates = new ArrayList<DuplicateCandidate>();
-        var firstByTree = new LinkedHashMap<String, String>();
+        record First(String id, String exact) {}
+        var firstByTree = new LinkedHashMap<String, First>();
         String fingerprint = null;
         try {
             for (int attempt = 1; attempt <= candidates; attempt++) {
@@ -99,12 +100,14 @@ public final class GenerationEvaluationLoop {
                             + fingerprint + ", " + result.scoringFingerprint());
                 }
                 fingerprint = result.scoringFingerprint();
-                String tree = Objects.requireNonNull(treeIdentity.treeOf(result.candidate()), "realised tree");
-                String first = firstByTree.putIfAbsent(tree, result.candidate().id());
+                var tree = Objects.requireNonNull(treeIdentity.treeOf(result.candidate()), "realised tree");
+                var first = firstByTree.putIfAbsent(tree.tidied(), new First(result.candidate().id(), tree.exact()));
                 if (first == null) {
                     evaluated.add(result);
                 } else {
-                    duplicates.add(new DuplicateCandidate(result.candidate().id(), first));
+                    duplicates.add(new DuplicateCandidate(result.candidate().id(), first.id(),
+                            first.exact().equals(tree.exact())
+                                    ? DuplicateCandidate.MatchKind.EXACT : DuplicateCandidate.MatchKind.TIDIED));
                 }
             }
             var ranked = ranking.rank(evaluated, unevaluated);

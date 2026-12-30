@@ -1,0 +1,84 @@
+change:
+  id: CHG-037
+  title: Tidy-text candidate identity, promotion score in the ledger, and a reusable identity benchmark
+  status: proposed
+  intent: Pay DEBT-001 and DEBT-004 before roadmap step S2. Store the promotion score in the ledger. Identify a candidate by its committed files with text tidied (line endings, trailing spaces, trailing blank lines), recording whether each duplicate matched exactly or only after tidying. Ship the identity benchmark from the spike as a reusable command that tests the production rule against a target's own checks.
+  audience_level: developer
+  relates_to:
+    - ADR-0002
+    - PAT-004
+
+deltas:
+  - op: MODIFIED
+    capability: mutation-fitness-loop
+    requirement: A candidate's identity hashes every committed file except the audit envelope. A text file (no NUL byte) is hashed after tidying - CRLF to LF, trailing spaces and tabs removed from each line, trailing blank lines removed; a binary file is hashed by its blob id. Each recorded duplicate says whether its files matched exactly or only after tidying, in the journal and the ledger.
+    scenarios:
+      - id: S1
+        when: two candidates differ only by a trailing newline, CRLF line endings or trailing spaces
+        then: the second is recorded as a duplicate of the first, marked as matched after tidying
+      - id: S2
+        when: two candidates differ by a blank line in the middle, a comment, or any value
+        then: both rank as distinct
+      - id: S3
+        when: two candidates have byte-identical files
+        then: the duplicate is marked exact
+  - op: MODIFIED
+    capability: mutation-fitness-loop
+    requirement: The ledger stores each candidate's promotion score beside its fitness and decision (migration 8). Rows written before migration 8 keep a null promotion score rather than a guessed one; duplicates recorded before it are marked exact.
+    scenarios:
+      - id: S4
+        when: a candidate is scored with held-out cases
+        then: the ledger row holds the promotion score shown in the journal, which differs from its fitness
+      - id: S5
+        when: a ledger written before this change is opened
+        then: migration 8 applies; old rows have a null promotion score, and old duplicates are marked exact, because before this change only byte-identical files were duplicates
+  - op: ADDED
+    capability: mutation-fitness-loop
+    requirement: saaa-bench-identity takes a fixture folder (case scripts reading workflow.txt beside them) and an optional sealed folder, applies a fixed list of edits to the fixture's workflow and answer files, compares each original-edited pair under the production identity rule and the checks, and prints JSON with the pair count, unsafe merges (merged but behaving differently, or an edit expected to change meaning), and the share of harmless edits merged. It exits non-zero on any unsafe merge.
+    scenarios:
+      - id: S6
+        when: saaa-bench-identity runs on fixtures/multi-answer-workflow with its sealed folder
+        then: it reports zero unsafe merges and exits zero
+      - id: S7
+        when: the identity rule is made to ignore values
+        then: the benchmark reports unsafe merges and exits non-zero
+
+acceptance:
+  - scenario: S1
+    test_id: deterministic/TidyTextIdentityTest.tidyingMergesWhitespaceOnlyDifferences
+    layer: unit
+  - scenario: S2
+    test_id: deterministic/TidyTextIdentityTest.meaningfulEditsStayDistinct
+    layer: unit
+  - scenario: S3
+    test_id: adapters/GitRealisedTreeIdentityIntegrationTest.recordsWhetherADuplicateWasExact
+    layer: integration
+  - scenario: S4
+    test_id: cli/EvolveCommandAcceptanceTest.ledgerStoresThePromotionScore
+    layer: acceptance
+  - scenario: S5
+    test_id: adapters/SqliteExperimentMetadataStoreIntegrationTest.migrationEightLeavesOldScoresNullAndMarksOldDuplicatesExact
+    layer: integration
+  - scenario: S6
+    test_id: cli/IdentityBenchAcceptanceTest.multiAnswerFixtureHasNoUnsafeMerges
+    layer: acceptance
+  - scenario: S7
+    test_id: cli/IdentityBenchAcceptanceTest.aRuleThatIgnoresValuesIsCaught
+    layer: acceptance
+
+tasks:
+  - id: T1
+    slice: spec and spike evidence (proposal.md)
+    status: completed
+  - id: T2
+    slice: promotion score in the ledger, migration 8 (DEBT-001)
+    status: completed
+  - id: T3
+    slice: tidy-text identity with exact-or-tidied duplicate marking (DEBT-004)
+    status: completed
+  - id: T4
+    slice: saaa-bench-identity command and project wiring; docs, DEBT.toon, HANDOFF
+    status: completed
+  - id: T5
+    slice: planned, not built here - parsed-meaning identity for targets that name their reader, keeping comments as part of identity because the proposer reads them
+    status: pending

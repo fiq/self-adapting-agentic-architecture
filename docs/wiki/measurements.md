@@ -63,7 +63,8 @@ behaviour; the held-out cases were not described to the model.
 - **Spread 0.16**, the first live generation that could come out the other way
   and did.
 - **Three distinct answers.** c5 was caught as a duplicate; c2 and c4 differ
-  only by a trailing newline and were not.
+  only by a trailing newline and were not. Since `CHG-037` they would be: c2
+  would be recorded as a duplicate of c4, marked `tidied`.
 - **Cost:** 2,445 input and 5,022 output tokens, about 47 s of model time, no
   rejected asks.
 - **Not shown:** that the order is right. That needs a sealed check: tests the score never sees, run after ranking. See below.
@@ -87,6 +88,28 @@ was called.
 - **Reference answers** (`answers/`): 2 agree, 0 disagree, 1 tied.
 - **Limits:** four candidates, a rebuilt generation, and two of the four
   sealed checks combine held-out signals. Evidence, not a verdict.
+
+## Candidate identity rule, 2026-12-30
+
+`saaa-bench-identity` (`CHG-037`) applies ten small edits to the workflow and
+the three answers of `fixtures/multi-answer-workflow` and asks, for each pair,
+whether the identity rule merges them and whether the 7 fixture cases and 4
+sealed checks still give the same results. A merge is unsafe if the results
+differ, or if the edit is a comment change, because the proposer reads comments
+in the next round.
+
+| Rule | Unsafe | Harmless edits merged |
+|---|---:|---:|
+| exact bytes (before `CHG-037`) | 0 | 0% |
+| **tidy text** (line endings, trailing spaces, trailing blank lines) | **0** | **43%** |
+| also drop comments | 4 | 57% |
+| read it the way the checks do | 4 | 100% |
+
+The tidy-text rows come from the command; the others from the spike that chose
+it (`specs/changes/CHG-037-identity-and-promotion-ledger/proposal.md`). Still
+not merged by tidy text: a blank line between lines, spacing around `:`, key
+case, field order. Merging those safely needs a rule that reads the file the way
+its checks do and keeps comments; that is planned (`CHG-037` T5), not built.
 
 ## Not yet measured
 

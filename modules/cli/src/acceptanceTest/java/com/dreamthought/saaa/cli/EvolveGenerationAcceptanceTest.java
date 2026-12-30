@@ -42,7 +42,7 @@ final class EvolveGenerationAcceptanceTest {
         try {
             stubOpenAiMutationResponses(server,
                     openAiMutationResponse("mut-one", "draft-check: enforce\n"),
-                    openAiMutationResponse("mut-two", "draft-check: enforce\n"),
+                    openAiMutationResponse("mut-two", "draft-check: enforce  \n"),
                     openAiMutationResponse("mut-three", "draft-check: enforce\n"));
             configureOpenAiCompatibleProfile(server);
             var output = new java.io.StringWriter();
@@ -84,7 +84,7 @@ final class EvolveGenerationAcceptanceTest {
                     }
                 });
                 try (var rows = connection.createStatement().executeQuery("""
-                        select candidate_id, same_as_candidate_id from generation_duplicates
+                        select candidate_id, same_as_candidate_id, match_kind from generation_duplicates
                         where run_id = 'same-tree' order by candidate_id
                         """)) {
                     for (int index = 2; index <= 3; index++) {
@@ -92,6 +92,7 @@ final class EvolveGenerationAcceptanceTest {
                         assertThat(rows.getString(1)).isEqualTo("candidate-same-tree-c" + index
                                 + (index == 2 ? "-mut-two" : "-mut-three"));
                         assertThat(rows.getString(2)).isEqualTo("candidate-same-tree-c1-mut-one");
+                        assertThat(rows.getString(3)).isEqualTo(index == 2 ? "tidied" : "exact");
                     }
                     assertThat(rows.next()).isFalse();
                 }
@@ -105,7 +106,8 @@ final class EvolveGenerationAcceptanceTest {
             for (int index = 2; index <= 3; index++) {
                 String line = "duplicate  candidate-same-tree-c" + index
                         + (index == 2 ? "-mut-two" : "-mut-three")
-                        + "  realised the same files as candidate-same-tree-c1-mut-one; not ranked";
+                        + "  realised the same files as candidate-same-tree-c1-mut-one"
+                        + (index == 2 ? " (tidied)" : " (exact)") + "; not ranked";
                 assertThat(journal).contains(line);
                 assertThat(output.toString()).contains(line.replace("duplicate  ", "duplicate   "));
             }

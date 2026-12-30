@@ -39,6 +39,7 @@ COMMANDS = {
     "check-knowledge": [[str(BIN / "check-knowledge")]],
     "check-changes": [[str(BIN / "check-changes")]],
     "check-glossary": [[str(BIN / "check-glossary")]],
+    "bench-identity": [[str(BIN / "gradle-command"), "-q", ":cli:installDist"]],
     "check-debt": [[str(BIN / "check-debt")]],
     "check-wiki": [[str(BIN / "check-wiki")]],
     "install-hooks": [[str(BIN / "install-hooks")]],
@@ -130,6 +131,13 @@ def main(argv):
         print("Run:")
         print(f"  {COMMAND_NAME} help")
         return 2
+
+    if args.command == "bench-identity":
+        status = run_many(command)
+        if status:
+            return status
+        cli = BIN.parents[1] / "modules/cli/build/install/saaa/bin/saaa"
+        return subprocess.run([str(cli), "saaa-bench-identity", *args.args]).returncode
 
     if args.args and len(command) > 1:
         print("ERROR")

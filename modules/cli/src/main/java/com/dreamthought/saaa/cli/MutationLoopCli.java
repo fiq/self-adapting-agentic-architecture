@@ -10,7 +10,7 @@ import picocli.CommandLine.Command;
         mixinStandardHelpOptions = true,
         version = "self-adapting-agentic-architecture 0.1.0-SNAPSHOT",
         description = "Experimental workflow mutation and fitness evaluation CLI.",
-        subcommands = {EvolveCommand.class, SealedCommand.class, IndexCommand.class, RetrieveCommand.class,
+        subcommands = {EvolveCommand.class, SealedCommand.class, IdentityBenchCommand.class, IndexCommand.class, RetrieveCommand.class,
                 BenchmarkCommand.class, ReinflateCommand.class, McpCommand.class, SaCommand.class}
 )
 public final class MutationLoopCli implements Callable<Integer> {

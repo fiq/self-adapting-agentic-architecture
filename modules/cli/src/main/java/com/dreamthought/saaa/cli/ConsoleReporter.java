@@ -95,8 +95,8 @@ public final class ConsoleReporter implements EvolutionReporter {
                 out.printf("  no evidence %s  %s%s%n", candidate.reference(), candidate.reason(),
                         candidate.usageSummary().map(text -> " (" + text + ")").orElse("")));
         generation.duplicates().forEach(candidate ->
-                out.printf("  duplicate   %s  realised the same files as %s; not ranked%n",
-                        candidate.candidateId(), candidate.sameAsCandidateId()));
+                out.printf("  duplicate   %s  realised the same files as %s (%s); not ranked%n",
+                        candidate.candidateId(), candidate.sameAsCandidateId(), candidate.matchKind().label()));
         generation.spread().ifPresent(spread -> out.printf("  spread     %.2f%n", spread));
         out.printf("  winner     %s%n",
                 generation.winner().map(result -> result.candidate().id()).orElse("none promoted"));
