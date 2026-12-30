@@ -96,7 +96,7 @@ weighted score that ranks candidates within a decision; it counts them.
 A behaviour case, given with `--held-out-case`, that runs and is scored but
 decides no gate. A failing one lowers `task_success` without discarding the
 candidate, so two candidates that pass every required case can still score
-differently (`CHG-024`). One that did not run counts as failed. Since `CHG-034`, promotion is decided on a score that leaves held-out cases out, so a held-out case ranks candidates and never decides promotion (`RISK-010`, closed).
+differently (`CHG-024`). One that did not run counts as failed. Since `CHG-034`, promotion is decided on a score that leaves held-out cases out, so a held-out case ranks candidates and never decides promotion (`RISK-010`, closed). A check also named by `--required-evidence` gates through that contract whatever else it is.
 
 
 ## Invariant
@@ -140,7 +140,7 @@ OpenAI-compatible API as complementary northbound interfaces.
 
 ## Objective
 
-A graded property that adds into a candidate's score. It is computed for every candidate, but counts towards the decision only once every invariant has passed.
+A graded property that adds into a candidate's score. Each measured objective is computed even when a gate fails, but counts towards the decision only once every invariant has passed.
 
 Named `subject.objective.*`; see `CON-002`.
 
