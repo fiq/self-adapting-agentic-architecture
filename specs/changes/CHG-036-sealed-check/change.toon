@@ -1,0 +1,91 @@
+change:
+  id: CHG-036
+  title: Sealed post-ranking check that the score never sees
+  status: proposed
+  intent: After a generation is ranked, run a sealed set of checks, kept outside the target repository, against each ranked candidate, and report how far the rank order agrees with the sealed results. Sealed results feed nothing - not the decision, rank, fitness, memory or retrieval - and are reported as evidence, not a verdict. A replay command produces the same report over saved workflow files at no model cost.
+  audience_level: developer
+  relates_to:
+    - RISK-008
+    - RISK-001
+    - ADR-0002
+    - CON-002
+    - PAT-004
+
+deltas:
+  - op: ADDED
+    capability: mutation-fitness-loop
+    requirement: With --sealed-dir, saaa-evolve runs every check script in that folder (each *.sh not starting with _) once per ranked candidate after ranking, passing the candidate's workflow file path as the first argument, with the same timeout and scrubbed environment as behaviour cases. The sealed folder must exist, hold at least one check and lie outside the target's Git repository. The report gives, per ranked candidate, the sealed checks passed out of the total, and over every pair of ranked candidates (higher-ranked first) the number of concordant pairs (higher-ranked passed more), discordant pairs (passed fewer) and tied pairs. The sealed set is identified by a SHA-256 over its files' names and contents. The report is written to the journal, the console and the ledger (migration 7).
+    scenarios:
+      - id: S1
+        when: a generation is ranked with --sealed-dir
+        then: each ranked candidate's sealed results, the concordant, discordant and tied pair counts and the sealed set id appear in the journal, the console and the ledger
+      - id: S2
+        when: two runs differ only in sealed results
+        then: decisions, fitness, promotion scores, rank order, the scoring fingerprint and memory projections are identical
+      - id: S3
+        when: the sealed folder is inside the target's Git repository, missing, or holds no check
+        then: the run refuses to start and says why
+      - id: S4
+        when: a sealed check exits non-zero, times out or its workflow file is missing
+        then: that check counts as failed for that candidate and the reason is recorded
+      - id: S5
+        when: saaa-sealed is given a sealed folder and workflow files in rank order
+        then: it prints the same per-candidate results, pair counts and sealed set id, without a model, a Git repository or a ledger
+      - id: S6
+        when: duplicates or unevaluated candidates are in the generation
+        then: they are not sealed-checked and not counted in pairs; the report says how many were left out
+      - id: S7
+        when: no --sealed-dir is given
+        then: output, journal and ledger are exactly as before this change
+
+acceptance:
+  - scenario: S1
+    test_id: cli/SealedCheckAcceptanceTest.rankedGenerationReportsSealedAgreement
+    layer: acceptance
+  - scenario: S2
+    test_id: cli/SealedCheckAcceptanceTest.sealedResultsChangeNothingTheScoreUses
+    layer: acceptance
+  - scenario: S3
+    test_id: adapters/EvolveRunnerTest.refusesASealedFolderInsideTheTargetRepository
+    layer: unit
+  - scenario: S4
+    test_id: adapters/SealedCheckRunnerIntegrationTest.failingTimedOutOrMissingCountsAsFailed
+    layer: integration
+  - scenario: S5
+    test_id: cli/SealedCommandAcceptanceTest.replaysReferenceAnswersWithoutAModel
+    layer: acceptance
+  - scenario: S6
+    test_id: deterministic/SealedAgreementTest.duplicatesAndUnevaluatedAreLeftOut
+    layer: unit
+  - scenario: S7
+    test_id: cli/SealedCheckAcceptanceTest.withoutSealedDirOutputIsUnchanged
+    layer: acceptance
+
+tasks:
+  - id: T1
+    slice: sealed checks for fixtures/multi-answer-workflow committed before any run (pre-registration)
+    status: completed
+  - id: T2
+    slice: domain records (sealed set id, per-candidate result, report) and deterministic pair agreement
+    status: pending
+  - id: T3
+    slice: adapter that runs sealed checks; EvolveRunner wiring after ranking; --sealed-dir validation
+    status: pending
+  - id: T4
+    slice: journal, console and ledger (migration 7) output
+    status: pending
+  - id: T5
+    slice: saaa-sealed replay command; replay the three reference answers and the nw5 candidates rebuilt from docs/wiki/measurements.md
+    status: pending
+  - id: T6
+    slice: README, wiki (measurements, glossary sealed check and three tiers), DEBT.toon next_step to S2, HANDOFF
+    status: pending
+
+non_goals:
+  - sealed results influencing selection, promotion, ranking, memory or learning
+  - a statistical test on the agreement; it is reported as counts
+  - cleaning up candidate worktrees (DEBT-002)
+
+risks:
+  - With three to five distinct candidates the pair counts are noisy; a single generation is evidence, not a verdict.
+  - Two of the four fixture sealed checks combine held-out signals and so are correlated with the score by design; the README says which.
