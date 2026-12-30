@@ -28,8 +28,18 @@ public record EvolveRunRequest(
         int reliabilityRuns,
         // Cases that run and feed `task_success` but decide no gate, so a promoted candidate can
         // score below 1.0 on it. Ordered for the same reason safetyProbes is. See CHG-024.
-        List<String> heldOutCases
+        List<String> heldOutCases,
+        Optional<Path> sealedDir
 ) {
+    public EvolveRunRequest(
+            Path targetFolder, String profile, String workflowFile, List<String> behaviourCases,
+            int maxLines, RetrievalMode retrievalMode, String task, Optional<String> runId,
+            Map<String, Double> benchmarkBudgets, Optional<MutationContract> contract, List<String> safetyProbes,
+            int reliabilityRuns, List<String> heldOutCases) {
+        this(targetFolder, profile, workflowFile, behaviourCases, maxLines, retrievalMode, task, runId,
+                benchmarkBudgets, contract, safetyProbes, reliabilityRuns, heldOutCases, Optional.empty());
+    }
+
     public EvolveRunRequest(
             Path targetFolder,
             String profile,
@@ -79,6 +89,7 @@ public record EvolveRunRequest(
      *                         configured and the objective stays at its {@code 1.0} starting point
      */
     public EvolveRunRequest {
+        Objects.requireNonNull(sealedDir, "sealedDir");
         targetFolder = Objects.requireNonNull(targetFolder, "targetFolder");
         profile = requireNonBlank(profile, "profile");
         workflowFile = requireRelativeChildPath(requireNonBlank(workflowFile, "workflowFile"), "workflowFile");

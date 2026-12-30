@@ -47,7 +47,7 @@ public final class CommandCheckRunner implements CheckRunner {
         }
         checks.forEach(check -> requireContainedProgram(candidate.worktreePath(), check));
         return checks.stream()
-                .map(check -> runCheck(candidate, check))
+                .map(check -> runCheck(candidate.worktreePath(), check))
                 .toList();
     }
 
@@ -85,9 +85,9 @@ public final class CommandCheckRunner implements CheckRunner {
         }
     }
 
-    private CheckEvidence runCheck(Candidate candidate, CommandCheck check) {
+    CheckEvidence runCheck(Path directory, CommandCheck check) {
         ProcessBuilder processBuilder = new ProcessBuilder(check.command())
-                .directory(candidate.worktreePath().toFile())
+                .directory(directory.toFile())
                 .redirectErrorStream(true);
         applyScrubbedEnvironment(processBuilder, check.environmentAllowList());
         try {

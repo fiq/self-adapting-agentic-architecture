@@ -111,7 +111,7 @@ final class SqliteExperimentMetadataStoreIntegrationTest {
         store.recordUsage(unavailable, AgentUsage.none());
 
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + database.toAbsolutePath())) {
-            assertThat(count(connection, "schema_migrations")).isEqualTo(6);
+            assertThat(count(connection, "schema_migrations")).isEqualTo(7);
             assertThat(singleText(connection,
                     "select provider || ':' || model || ':' || input_tokens || ':' || output_tokens"
                             + " || ':' || coalesce(credits_consumed, 'null') || ':' || wall_clock_millis || ':' || retries"
@@ -191,7 +191,7 @@ final class SqliteExperimentMetadataStoreIntegrationTest {
         store.recordCandidate(candidate);
 
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + database.toAbsolutePath())) {
-            assertThat(count(connection, "schema_migrations")).isEqualTo(6);
+            assertThat(count(connection, "schema_migrations")).isEqualTo(7);
             assertThat(singleText(connection, "select branch_name from candidates where id = ?", candidate.id()))
                     .isEqualTo(candidate.branchName());
             assertThat(singleText(connection, "select decision from fitness_results where candidate_id = ?", candidate.id()))

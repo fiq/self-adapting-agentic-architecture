@@ -266,6 +266,7 @@ the deliberate exception: it is the interactive session client invoked as
 | `--retrieval` | `NONE` | `NONE`, `VECTOR`, `GRAPH` or `HYBRID` |
 | `--task` | a bounded default goal | intent passed to retrieval and to the model prompt |
 | `--candidates` | `1` | how many candidates to evaluate in this generation and rank; sequential, so N costs N times the wall clock and leaves N worktrees |
+| `--sealed-dir` | none | folder of checks the score never sees, run after ranking; must be outside the target's Git repository; reports agreement with the rank order and changes nothing else (`CHG-036`). Replay over saved files with `saaa-sealed <dir> <workflow>...` |
 | `--run-id` | a timestamp | names the run, which is what keeps one run's candidate worktrees, branches and ids apart from another's |
 
 Each `--behaviour-case <name>` runs `<name>.sh` in the target folder with a

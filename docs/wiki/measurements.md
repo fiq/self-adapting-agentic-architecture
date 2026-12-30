@@ -66,7 +66,27 @@ behaviour; the held-out cases were not described to the model.
   only by a trailing newline and were not.
 - **Cost:** 2,445 input and 5,022 output tokens, about 47 s of model time, no
   rejected asks.
-- **Not shown:** that the order is right. That needs a sealed check: tests the score never sees, run after ranking. It is planned as roadmap step S1 (`DEBT.toon`), not yet built.
+- **Not shown:** that the order is right. That needs a sealed check: tests the score never sees, run after ranking. See below.
+
+## Sealed check on the nw5 candidates, 2026-12-30
+
+Four sealed checks (`fixtures/multi-answer-workflow-sealed`, set
+`eacc66addafb70da`), committed before any run, replayed with `saaa-sealed`
+over the nw5 candidates rebuilt from the table above (`CHG-036`). No model
+was called.
+
+| Rank | Candidate | Sealed passed |
+|---:|---|---:|
+| 1 | c4 (review, tests, canary) | 2/4 |
+| 2 | c2 (same as c4 plus a trailing newline) | 2/4 |
+| 3 | c3 (five knobs) | 4/4 |
+| 4 | c1 (review only) | 0/4 |
+
+- **3 pairs agree, 2 disagree, 1 tied.** Both disagreements involve c3, which
+  the score ranked third on parsimony and the sealed checks rate best.
+- **Reference answers** (`answers/`): 2 agree, 0 disagree, 1 tied.
+- **Limits:** four candidates, a rebuilt generation, and two of the four
+  sealed checks combine held-out signals. Evidence, not a verdict.
 
 ## Not yet measured
 

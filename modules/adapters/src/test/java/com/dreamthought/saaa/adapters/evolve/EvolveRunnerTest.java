@@ -29,6 +29,97 @@ import org.junit.jupiter.api.io.TempDir;
 
 final class EvolveRunnerTest {
     @Test
+    void refusesASealedFolderInsideTheTargetRepository(@TempDir Path root) throws Exception {
+        Path repo = Files.createDirectory(root.resolve("repo"));
+        git(repo, "init");
+        Path checks = Files.createDirectory(repo.resolve("checks"));
+        Files.createFile(checks.resolve("check.sh"));
+        refuse(repo, checks, "outside the target repository");
+        refuse(repo, Files.createSymbolicLink(root.resolve("link"), checks), "outside the target repository");
+        refuse(repo, root.resolve("absent"), "sealed folder is missing");
+        Path empty = Files.createDirectory(root.resolve("empty"));
+        Files.createFile(empty.resolve("_helper.sh"));
+        refuse(repo, empty, "no check");
+    }
+
+    /**
+     * CHG-036 S6 through a real generation: one candidate fails to propose, one realises the same
+     * file as another. Only the two ranked candidates are sealed-checked, and the other two are
+     * counted as left out. The check logs every workflow it is given, so a duplicate or unevaluated
+     * candidate that was checked anyway shows up as an extra line.
+     */
+    @Test
+    void sealedChecksRunOnlyOnRankedCandidatesAndCountTheRestAsLeftOut(@TempDir Path dir)
+            throws Exception {
+        Path repo = dir.resolve("repo");
+        Path target = repo.resolve("toy");
+        Files.createDirectories(target.resolve(".saaa"));
+        Files.writeString(target.resolve("workflow.txt"), "draft-check: skip\n");
+        Files.writeString(target.resolve("workflow-check.sh"),
+                "#!/usr/bin/env bash\ngrep -q 'enforce' \"$(dirname \"$0\")/workflow.txt\"\n");
+        target.resolve("workflow-check.sh").toFile().setExecutable(true);
+        git(repo, "init", "-b", "main");
+        git(repo, "add", ".");
+        git(repo, "-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-m", "fixture");
+        Path log = dir.resolve("sealed.log");
+        Path sealed = Files.createDirectory(dir.resolve("sealed"));
+        Path script = Files.writeString(sealed.resolve("logs.sh"),
+                "#!/bin/sh\necho \"$1\" >> '" + log + "'\n");
+        script.toFile().setExecutable(true);
+
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        var registry = new ProposerProfileRegistry(ignored -> baseline -> {
+            int call = calls.incrementAndGet();
+            if (call == 1) {
+                throw new IllegalStateException("the first candidate could not be proposed");
+            }
+            // Calls 3 and 4 realise the same file, so the fourth is a duplicate of the third.
+            String marker = call == 2 ? "# two\n" : "# same\n";
+            return new Mutation("enforce-check-" + call, "enforce the draft check",
+                    MutationScope.WORKFLOW_DEFINITION, "draft-check: enforce\n" + marker);
+        });
+        var request = new EvolveRunRequest(target, "openai-compatible", "workflow.txt",
+                List.of("workflow-check"), 20, RetrievalMode.NONE, "vary the check",
+                Optional.of("sealed-s6"), Map.of(), Optional.empty(), List.of(), 1, List.of(),
+                Optional.of(sealed));
+
+        var result = new EvolveRunner(
+                registry,
+                java.time.Clock.systemUTC(),
+                (mode, root) -> com.dreamthought.saaa.deterministic.EvidenceRetriever.none("test-retrieval"),
+                (mode, root) -> com.dreamthought.saaa.deterministic.EvolutionaryMemoryStore.disabled())
+                .runGeneration(request, EvolutionReporter.NO_OP, 4);
+
+        assertThat(result.generation().duplicates()).hasSize(1);
+        assertThat(result.generation().unevaluated()).hasSize(1);
+        var report = result.sealedReport().orElseThrow();
+        assertThat(report.results().stream().map(row -> row.candidateId()).toList())
+                .containsExactlyElementsOf(result.generation().ranked().stream()
+                        .map(ranked -> ranked.candidate().id()).toList());
+        assertThat(report.leftOut()).isEqualTo(2);
+        assertThat(Files.readAllLines(log)).as("one sealed run per ranked candidate").hasSize(2);
+    }
+
+    private static void refuse(Path repo, Path directory, String reason) {
+        var request = new EvolveRunRequest(repo, "fixture", "workflow.txt", List.of("test"), 80,
+                RetrievalMode.NONE, "test", Optional.empty(), Map.of(), Optional.empty(), List.of(),
+                1, List.of(), Optional.of(directory));
+        assertThatThrownBy(() -> new EvolveRunner().runGeneration(request, EvolutionReporter.NO_OP, 2))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(reason);
+    }
+
+    @Test
+    void aSingleCandidateRunRefusesSealedChecksRatherThanIgnoringThem(@TempDir Path root) throws Exception {
+        Path checks = Files.createDirectory(root.resolve("checks"));
+        Files.createFile(checks.resolve("check.sh"));
+        var request = new EvolveRunRequest(root, "fixture", "workflow.txt", List.of("test"), 80,
+                RetrievalMode.NONE, "test", Optional.empty(), Map.of(), Optional.empty(), List.of(),
+                1, List.of(), Optional.of(checks));
+        assertThatThrownBy(() -> new EvolveRunner().run(request, EvolutionReporter.NO_OP))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("need a generation");
+    }
+
+    @Test
     void passesRealisableScopesThroughTheProposerPort(@TempDir Path repo) throws Exception {
         Path target = Files.createDirectories(repo.resolve("toy"));
         Files.writeString(target.resolve("workflow.txt"), "draft-check: skip\n");

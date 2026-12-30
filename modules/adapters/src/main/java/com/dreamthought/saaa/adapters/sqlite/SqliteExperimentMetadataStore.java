@@ -91,6 +91,44 @@ public final class SqliteExperimentMetadataStore implements ExperimentMetadataSt
     }
 
     @Override
+    public void recordSealed(String runId, com.dreamthought.saaa.domain.SealedReport report) {
+        try (var connection = connect();
+             var header = connection.prepareStatement("insert into sealed_reports values (?, ?, ?, ?, ?, ?)");
+             var row = connection.prepareStatement("insert into sealed_results values (?, ?, ?, ?, ?, ?, ?, ?)")) {
+            connection.setAutoCommit(false);
+            try {
+                header.setString(1, runId);
+                header.setString(2, report.setId().value());
+                header.setLong(3, report.concordant());
+                header.setLong(4, report.discordant());
+                header.setLong(5, report.tied());
+                header.setInt(6, report.leftOut());
+                header.executeUpdate();
+                for (var result : report.results()) {
+                    row.setString(1, runId);
+                    row.setInt(2, result.rank());
+                    row.setString(3, result.candidateId());
+                    row.setInt(4, result.passed());
+                    row.setInt(5, result.total());
+                    for (var check : result.checks()) {
+                        row.setString(6, check.name());
+                        row.setString(7, check.status().name());
+                        row.setString(8, check.summary());
+                        row.addBatch();
+                    }
+                }
+                row.executeBatch();
+                connection.commit();
+            } catch (SQLException exception) {
+                connection.rollback();
+                throw exception;
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("failed to record sealed checks for " + runId, exception);
+        }
+    }
+
+    @Override
     public void recordGeneration(GenerationRecord record) {
         Objects.requireNonNull(record, "record");
         var generation = record.generation();
@@ -124,7 +162,7 @@ public final class SqliteExperimentMetadataStore implements ExperimentMetadataSt
     }
 
     private static void deleteGenerationChildren(Connection connection, String runId) throws SQLException {
-        for (String table : java.util.List.of("generation_rankings", "generation_unevaluated", "generation_duplicates")) {
+        for (String table : java.util.List.of("sealed_reports", "generation_rankings", "generation_unevaluated", "generation_duplicates")) {
             try (PreparedStatement statement =
                          connection.prepareStatement("delete from " + table + " where run_id = ?")) {
                 statement.setString(1, runId);
@@ -407,6 +445,29 @@ public final class SqliteExperimentMetadataStore implements ExperimentMetadataSt
                     try (PreparedStatement statement = connection.prepareStatement(
                             "insert into schema_migrations(version) values (?)")) {
                         statement.setInt(1, 6);
+                        statement.executeUpdate();
+                    }
+                }
+                if (!migrationApplied(connection, 7)) {
+                    execute(connection, """
+                            create table sealed_reports (
+                              run_id text primary key references generations(run_id) on delete cascade,
+                              set_id text not null, concordant integer not null, discordant integer not null,
+                              tied integer not null, left_out integer not null
+                            )
+                            """);
+                    execute(connection, """
+                            create table sealed_results (
+                              run_id text not null references sealed_reports(run_id) on delete cascade,
+                              position integer not null, candidate_id text not null,
+                              passed integer not null, total integer not null,
+                              check_name text not null, status text not null, summary text not null,
+                              primary key (run_id, position, check_name)
+                            )
+                            """);
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "insert into schema_migrations(version) values (?)")) {
+                        statement.setInt(1, 7);
                         statement.executeUpdate();
                     }
                 }

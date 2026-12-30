@@ -223,6 +223,11 @@ final class HybridRetrievalAcceptanceTest {
     }
 
     private static final class NoOpMetadata implements ExperimentMetadataStore {
+
+            @Override
+            public void recordSealed(String runId, com.dreamthought.saaa.domain.SealedReport report) {
+                throw new AssertionError("no sealed check runs in this test");
+            }
         @Override public void recordCandidate(Candidate candidate) { }
         @Override public void recordFitness(FitnessResult result) { }
         @Override public void recordUsage(Candidate candidate, com.dreamthought.saaa.domain.AgentUsage usage) { }

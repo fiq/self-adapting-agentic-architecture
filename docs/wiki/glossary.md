@@ -87,6 +87,18 @@ still produces its own check results. Asked for with `--candidates N`. A generat
 adds no evaluation of its own; what it adds is a comparison, which is why every
 candidate in one must share a scoring fingerprint.
 
+## Sealed Check
+
+A check the score never sees, run only after a generation is ranked, to ask
+whether the rank order agrees with it (`CHG-036`). Its scripts live outside the
+target's Git repository (`--sealed-dir`), and its results feed nothing: not the
+decision, rank, fitness, memory or retrieval. The report counts pairs of ranked
+candidates that agree (concordant), disagree (discordant) or tie.
+
+The three tiers, in the mission's words: required behaviour cases are the
+*development* tier (they gate), held-out cases the *validation* tier (they
+rank), sealed checks the *test* tier (they only report).
+
 ## Held-Out Case
 
 Two scores matter here. The **promotion score** is the number compared with

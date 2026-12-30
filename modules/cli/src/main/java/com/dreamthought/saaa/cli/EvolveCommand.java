@@ -1,6 +1,7 @@
 package com.dreamthought.saaa.cli;
 
 import com.dreamthought.saaa.adapters.evolve.EvolveRunRequest;
+import com.dreamthought.saaa.adapters.journal.SealedOutput;
 import com.dreamthought.saaa.adapters.evolve.EvolveRunner;
 import com.dreamthought.saaa.adapters.evolve.EvolveGenerationAbortedException;
 import com.dreamthought.saaa.benchmarks.JmhBenchmarkRunner;
@@ -110,6 +111,11 @@ public final class EvolveCommand implements Callable<Integer> {
                     + "single-candidate run unchanged.")
     private int candidates;
 
+    @Option(names = "--sealed-dir", description = "Folder of sealed checks, outside the target's Git repository. After ranking, "
+            + "each *.sh (not _*) runs with the candidate's workflow file as $1; exit 0 passes. "
+            + "Reports agreement with the rank order; changes no score, rank or decision.")
+    private Path sealedDir;
+
     @Option(names = "--run-id",
             description = "Name this run, which is what keeps one run's candidate worktrees, "
                     + "branches and ids apart from another's. Defaults to a timestamp, so repeat "
@@ -199,14 +205,13 @@ public final class EvolveCommand implements Callable<Integer> {
         var request = new EvolveRunRequest(
                 targetFolder, profile, workflowFile, behaviourCases, maxLines, retrievalMode, task,
                 Optional.ofNullable(runId), benchmarkBudgets, contract, List.copyOf(safetyProbes),
-                reliabilityRuns, List.copyOf(heldOutCases));
+                reliabilityRuns, List.copyOf(heldOutCases), Optional.ofNullable(sealedDir));
         var reporter = new ConsoleReporter(out);
-        // One candidate keeps the single-candidate entry point rather than a generation of one. The
-        // difference is not cosmetic: a generation records a candidate that produced no evidence and
-        // carries on, where a single-candidate run lets the failure out, and a caller asking for one
-        // candidate should get the behaviour it always got.
+        // Sealed checks need a recorded ranking even for one candidate. Otherwise the
+        // single-candidate path propagates evaluation failure. A generation records it and
+        // carries on.
         Path journalPath;
-        if (candidates == 1) {
+        if (candidates == 1 && sealedDir == null) {
             journalPath = runner.run(request, reporter).journalPath();
         } else {
             // The runner fans the ranking out to every reporter, this console one included, so
@@ -214,6 +219,7 @@ public final class EvolveCommand implements Callable<Integer> {
             try {
                 var result = runner.runGeneration(request, reporter, candidates);
                 journalPath = result.journalPath();
+                result.sealedReport().ifPresent(report -> out.println(SealedOutput.summary(report)));
                 if (result.generation().evaluatedCount() == 0) {
                     out.printf("  no candidate produced evidence; first failure: %s%n",
                             result.generation().unevaluated().get(0).reason());

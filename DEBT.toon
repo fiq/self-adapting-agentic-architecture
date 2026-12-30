@@ -2,6 +2,7 @@ register:
   purpose: Known technical debt, each item tied to the roadmap step at which it starts to cost. check-debt counts it and fails when an open item blocks next_step.
   updated: 2026-12-30
   next_step: S1
+  next_step_note: S1 delivered by CHG-036. next_step moves to S2 in the change that pays DEBT-001 and DEBT-004, which check-debt reports as blocking S2.
 
 steps:
   - id: now

@@ -10,6 +10,11 @@ import com.dreamthought.saaa.adapters.git.GitRepositoryRevision;
 import com.dreamthought.saaa.adapters.git.JGitChangedPathInspector;
 import com.dreamthought.saaa.adapters.journal.JournalDecisionSink;
 import com.dreamthought.saaa.adapters.journal.JournalReporter;
+import com.dreamthought.saaa.adapters.checks.ScriptSealedCheckRunner;
+import com.dreamthought.saaa.deterministic.ExperimentMetadataStore;
+import com.dreamthought.saaa.deterministic.SealedAgreement;
+import com.dreamthought.saaa.deterministic.SealedCheckRunner;
+import com.dreamthought.saaa.domain.SealedResult;
 import com.dreamthought.saaa.adapters.retrieval.LocalRetrievalFactory;
 import com.dreamthought.saaa.adapters.retrieval.LocalEvolutionaryMemoryFactory;
 import com.dreamthought.saaa.adapters.sqlite.SqliteExperimentMetadataStore;
@@ -24,7 +29,6 @@ import com.dreamthought.saaa.deterministic.CompositeMutationValidator;
 import com.dreamthought.saaa.deterministic.EvolutionReporter;
 import com.dreamthought.saaa.deterministic.EvidenceRetriever;
 import com.dreamthought.saaa.deterministic.GenerationEvaluationLoop;
-import com.dreamthought.saaa.deterministic.ExperimentMetadataStore;
 import com.dreamthought.saaa.deterministic.MutationProposer;
 import com.dreamthought.saaa.deterministic.MutationEvaluationLoop;
 import com.dreamthought.saaa.deterministic.MutationScopeValidator;
@@ -124,6 +128,11 @@ public final class EvolveRunner {
     }
 
     public EvolveRunResult run(EvolveRunRequest request, EvolutionReporter reporter) {
+        if (request.sealedDir().isPresent()) {
+            // Sealed checks compare a ranking, which only a generation records. Ignoring the folder
+            // here would report a run with no sealed section and no sign the checks never ran.
+            throw new IllegalArgumentException("sealed checks need a generation; use runGeneration");
+        }
         var prepared = prepare(request, reporter);
         // A single-candidate run carries only the scored result forward.
         final com.dreamthought.saaa.domain.FitnessResult result;
@@ -162,7 +171,19 @@ public final class EvolveRunner {
         prepared.metadataStore.recordGeneration(
                 new GenerationRecord(prepared.runId, generation, Instant.now(clock)));
         prepared.reporters.generationRanked(generation);
-        return new EvolveGenerationResult(generation, prepared.journalPath, prepared.wallMillis());
+        var report = prepared.sealed.map(checks -> {
+            var results = new java.util.ArrayList<SealedResult>();
+            for (var ranked : generation.ranked()) {
+                var candidate = ranked.candidate();
+                results.add(new SealedResult(candidate.id(), results.size() + 1,
+                        checks.check(candidate.worktreePath().resolve(prepared.relativeWorkflow))));
+            }
+            var agreement = SealedAgreement.compare(checks.setId(), results, generation.requestedCount());
+            prepared.metadataStore.recordSealed(prepared.runId, agreement);
+            new JournalReporter(prepared.journalPath, clock).sealed(agreement);
+            return agreement;
+        });
+        return new EvolveGenerationResult(generation, prepared.journalPath, prepared.wallMillis(), report);
     }
 
     private PreparedRun prepare(EvolveRunRequest request, EvolutionReporter reporter) {
@@ -172,6 +193,8 @@ public final class EvolveRunner {
 
         Path folder = request.targetFolder().toAbsolutePath().normalize();
         Path gitRoot = findGitRoot(folder);
+        Optional<SealedCheckRunner> sealed = request.sealedDir()
+                .map(dir -> new ScriptSealedCheckRunner(dir, Optional.of(gitRoot)));
         Path workflowPath = folder.resolve(request.workflowFile()).normalize();
         if (!workflowPath.startsWith(folder)) {
             throw new IllegalArgumentException("workflowFile must stay inside targetFolder");
@@ -290,7 +313,7 @@ public final class EvolveRunner {
                 new MutationProposalRequest(baseline, query),
                 new PerCandidateEvaluator(loopForCandidate),
                 journalPath, proposer, retrievalCapture, timedRetriever, runStarted,
-                namespace.runId(), metadataStore, reporters);
+                namespace.runId(), metadataStore, reporters, sealed, relativeWorkflow);
     }
 
     /**
@@ -455,6 +478,8 @@ public final class EvolveRunner {
         private final long startedNanos;
         private final String runId;
         private final ExperimentMetadataStore metadataStore;
+        private final Optional<SealedCheckRunner> sealed;
+        private final String relativeWorkflow;
         private final CompositeReporter reporters;
 
         private PreparedRun(
@@ -467,7 +492,11 @@ public final class EvolveRunner {
                 long startedNanos,
                 String runId,
                 ExperimentMetadataStore metadataStore,
-                CompositeReporter reporters) {
+                CompositeReporter reporters,
+                Optional<SealedCheckRunner> sealed,
+                String relativeWorkflow) {
+            this.sealed = sealed;
+            this.relativeWorkflow = relativeWorkflow;
             this.proposal = proposal;
             this.evaluator = evaluator;
             this.journalPath = journalPath;
