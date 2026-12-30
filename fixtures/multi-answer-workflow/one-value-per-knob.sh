@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Required: each knob is set once, so a later line cannot quietly contradict an earlier one.
 set -euo pipefail
-source "$(dirname "$0")/knob.sh"
+source "$(dirname "$0")/_knob.sh"
 
 for knob in "${KNOBS[@]}"; do
   count="$(values_of "$knob" | grep -c "" || true)"

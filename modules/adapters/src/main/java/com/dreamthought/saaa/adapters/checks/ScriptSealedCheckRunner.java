@@ -49,6 +49,12 @@ public final class ScriptSealedCheckRunner implements SealedCheckRunner {
             if (scripts.isEmpty()) {
                 throw new IllegalArgumentException("sealed folder holds no check (*.sh excluding _ helpers): " + folder);
             }
+            // A check that cannot run fails for every file, so it would hide every difference.
+            for (Path script : scripts) {
+                if (!Files.isExecutable(script)) {
+                    throw new IllegalArgumentException("check is not executable (chmod +x, and start it with #!): " + script);
+                }
+            }
         } catch (IOException exception) {
             throw new IllegalArgumentException("cannot read sealed folder " + folder, exception);
         }

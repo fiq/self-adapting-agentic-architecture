@@ -8,7 +8,7 @@ This one gives a generation something to rank (CHG-033, ADR-0002).
 | File | Role |
 |---|---|
 | `workflow.txt` | the artifact being evolved: five independent knobs, with the allowed values listed in `#` comments so a model can see them |
-| `knob.sh` | shared parser the checks source; not a case itself |
+| `_knob.sh` | shared parser the checks source; not a case itself |
 | `has-a-gate.sh` | required; fails on the baseline, passes when review is required or tests run |
 | `keeps-every-knob.sh` | required; all five knobs stay, each with a value, so deleting lines is not an answer |
 | `one-value-per-knob.sh` | required; each knob is set at most once, so a later line cannot contradict an earlier one |
