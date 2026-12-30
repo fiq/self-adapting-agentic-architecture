@@ -9,6 +9,7 @@ so a step cannot start while it is walking into a debt it depends on.
 from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_loader
 from pathlib import Path
+import re
 import sys
 
 ROOT = Path.cwd()
@@ -16,6 +17,7 @@ DEBT = ROOT / "DEBT.toon"
 BIN = Path(__file__).resolve().parent
 
 REQUIRED = ("id", "what", "costs_at", "blocks", "source", "status")
+ROADMAP_STEP = re.compile(r"S[0-9]+")
 STATUSES = {"open", "paid"}
 NO_STEP = "none"
 NO_SOURCE = "none"
@@ -49,14 +51,28 @@ def main():
     if not DEBT.exists():
         return fail(["DEBT.toon missing"])
     changes = load_check_changes()
-    data = changes.parse_toon(DEBT.read_text())
+    text = DEBT.read_text()
+    data = changes.parse_toon(text)
     errors = []
+
+    # The shared parser stops quietly at input it cannot place and lets a repeated key
+    # overwrite the first, so an indentation slip could drop every blocker and pass.
+    # Cross-check the parse against the raw text rather than trusting it.
+    for key in ("register", "steps", "items"):
+        if len(re.findall(rf"^{key}:", text, re.MULTILINE)) != 1:
+            errors.append(f"top-level '{key}:' must appear exactly once at column zero")
+    raw_items = len(re.findall(r"^  - id: DEBT-", text, re.MULTILINE))
+    parsed_items = len(changes.as_list(data.get("items")))
+    if raw_items != parsed_items:
+        errors.append(f"{raw_items} DEBT- items in the file but {parsed_items} parsed; check indentation")
+    if errors:
+        return fail(errors)
 
     register = data.get("register") or {}
     steps = {s.get("id") for s in changes.as_list(data.get("steps")) if isinstance(s, dict)}
     next_step = register.get("next_step")
-    if next_step not in steps:
-        errors.append(f"register.next_step '{next_step}' is not a declared step")
+    if next_step not in steps or not ROADMAP_STEP.fullmatch(str(next_step)):
+        errors.append(f"register.next_step '{next_step}' must be a declared roadmap step (S1, S2, ...)")
 
     ids = known_ids(changes)
     seen = set()

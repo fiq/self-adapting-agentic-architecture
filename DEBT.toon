@@ -31,15 +31,15 @@ items:
     source: CHG-034
     status: open
   - id: DEBT-002
-    what: Candidate worktrees are never cleaned up. Many generations fill the disk, which has already happened once.
-    costs_at: S3
+    what: Candidate worktrees are never cleaned up. Every candidate leaves one behind, and many generations fill the disk, which has already happened once.
+    costs_at: now
     blocks: S3
     source: none
     status: open
   - id: DEBT-003
-    what: Two contract stacks exist side by side (Mutation and MutationContract); the wired CLI path cannot enforce declared required evidence. Parents across generations need one clear record.
+    what: A run without --operator takes the contractless scoring path, which enforces only the structural gates, while a run with --operator and --required-evidence gates on the declared evidence. Two mutation records (Mutation and MutationContract) exist side by side. Whether a parent carried across generations needs one record is for S3's design to decide.
     costs_at: S3
-    blocks: S3
+    blocks: none
     source: RISK-002
     status: open
   - id: DEBT-004
@@ -68,7 +68,7 @@ items:
     status: open
   - id: DEBT-008
     what: The agent-harness changes were never exercised against a real installed ACP agent (OpenCode, Goose, Codex or Claude).
-    costs_at: S6
+    costs_at: wider-scope
     blocks: wider-scope
     source: CHG-010
     status: open

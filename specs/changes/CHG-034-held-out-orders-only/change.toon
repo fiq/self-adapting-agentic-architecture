@@ -78,7 +78,7 @@ tasks:
     slice: Scorer computes the promotion score and decides on it; FitnessScore or the result records both numbers; ScoringContext fingerprint covers the rule
     status: completed
   - id: T2
-    slice: Journal, console and ledger show the promotion score beside the fitness
+    slice: Journal and console show the promotion score beside the fitness; ledger persistence deferred to DEBT-001
     status: completed
   - id: T3
     slice: README held-out section, --held-out-case help, fixture READMEs, RISK-010 closed, ADR-0002 both copies, wiki
