@@ -67,19 +67,19 @@ tasks:
     status: completed
   - id: T2
     slice: domain records (sealed set id, per-candidate result, report) and deterministic pair agreement
-    status: pending
+    status: completed
   - id: T3
     slice: adapter that runs sealed checks; EvolveRunner wiring after ranking; --sealed-dir validation
-    status: pending
+    status: completed
   - id: T4
     slice: journal, console and ledger (migration 7) output
-    status: pending
+    status: completed
   - id: T5
     slice: saaa-sealed replay command; replay the three reference answers and the nw5 candidates rebuilt from docs/wiki/measurements.md
-    status: pending
+    status: completed
   - id: T6
     slice: README, wiki (measurements, glossary sealed check and three tiers), DEBT.toon next_step to S2, HANDOFF
-    status: pending
+    status: completed
 
 non_goals:
   - sealed results influencing selection, promotion, ranking, memory or learning

@@ -112,6 +112,29 @@ possible, listed values). The held-out cases were not described to the model.
   cases fed the score, so they cannot also prove the ranking. A sealed check
   run after ranking would.
 
+*First sealed check (2026-12-30, `CHG-036`).* Four checks the score never sees
+(`fixtures/multi-answer-workflow-sealed`, set `eacc66addafb70da`), committed
+before they were run against anything, replayed over the nw5 candidates
+rebuilt from the table above (the run's files were lost to a disk clean-up)
+with `saaa-sealed`, at no model cost:
+
+| Rank | Candidate | Sealed passed |
+|---:|---|---:|
+| 1 | c4 | 2/4 |
+| 2 | c2 | 2/4 |
+| 3 | c3 | 4/4 |
+| 4 | c1 | 0/4 |
+
+- **3 pairs agree, 2 disagree, 1 tied.** Both disagreements are c3: the
+  sealed checks rate the five-knob answer best, and the score ranked it third
+  because parsimony charges it for the two extra knobs.
+- **What that shows:** on this fixture, the parsimony weight and the sealed
+  checks pull in opposite directions. It does not show which is right; the
+  sealed checks are one view of a good workflow, and two of the four combine
+  held-out signals, so they are not fully independent of the score.
+- **What it does not show:** anything general. Four candidates, one rebuilt
+  generation: evidence, not a verdict.
+
 ### Layer 2 — SAAA as tooling for a custom agentic loop
 
 The same engine, exposed as a tool an outer agent can call. Likely surfaces:
