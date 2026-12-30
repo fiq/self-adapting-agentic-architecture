@@ -596,6 +596,13 @@ catch these; only checking each claim against the source does.
 Where a statement is unclear and cannot be verified, keep the original wording
 and say so, rather than rewriting it into something plausible.
 
+A correction is not a licence to drop direction. When a document states where the
+design is heading — a target model, a planned slice, the reason a mechanism
+exists — and the code is not there yet, keep the statement and label it as the
+target ("not yet built", "planned in `CHG-`/`ADR-`"), rather than deleting it to
+make the page match today's code. A page that describes only what exists loses
+the reason the next change is shaped the way it is.
+
 ## Handoff requirements
 
 `HANDOFF.toon` must contain the current objective, phase, completed work, next

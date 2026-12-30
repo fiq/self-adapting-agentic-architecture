@@ -421,8 +421,9 @@ a discard before comparing their magnitudes.
 
 With `--operator`, the CLI passes a mutation contract to the scorer, and each
 `--required-evidence` id becomes a gate in addition to the ones below: the named
-check must exist and pass. A run without `--operator` takes the contractless
-path, which applies only the gates below. See `RISK-002`.
+check must exist and pass, and the score is weighted against the contract's own
+objective set. A run without `--operator` takes the contractless path, which
+applies only the gates below and the shared objectives. See `RISK-002`.
 
 ```text
 candidate --> hard gates pass? --no--> discard
