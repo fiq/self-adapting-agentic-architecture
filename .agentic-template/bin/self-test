@@ -58,6 +58,30 @@ def main():
         work = Path(tmp) / "repo"
         copy_repo(work)
 
+        # ---- debt register (CHG-035) ----
+        debt = work / "DEBT.toon"
+        original_debt = debt.read_text()
+        if not expect(work, "debt register passes and prints its counts",
+                      PROJECT + ["check-debt"], 0, "DEBT open "):
+            failures += 1
+        debt.write_text(original_debt.replace("  next_step: S1", "  next_step: S2", 1))
+        if not expect(work, "an open item blocking next_step fails the debt check",
+                      PROJECT + ["check-debt"], 1, "DEBT-001 blocks S2"):
+            failures += 1
+        debt.write_text(original_debt.replace("    source: CHG-034", "    source: CHG-999", 1))
+        if not expect(work, "an unresolved debt source fails the debt check",
+                      PROJECT + ["check-debt"], 1, "source 'CHG-999' does not resolve"):
+            failures += 1
+        debt.write_text(original_debt.replace("  - id: DEBT-002", "  - id: DEBT-001", 1))
+        if not expect(work, "a duplicate debt id fails the debt check",
+                      PROJECT + ["check-debt"], 1, "DEBT-001: duplicate id"):
+            failures += 1
+        debt.write_text(original_debt.replace("    costs_at: S3\n", "    costs_at: someday\n", 1))
+        if not expect(work, "an undeclared debt step fails the debt check",
+                      PROJECT + ["check-debt"], 1, "costs_at 'someday' is not a declared step"):
+            failures += 1
+        debt.write_text(original_debt)
+
         # ---- baseline checks ----
         if not expect(work, "baseline repo check passes", PROJECT + ["repo-check"], 0):
             failures += 1
@@ -740,6 +764,7 @@ def main():
         else:
             print("failed  active spec not found")
             failures += 1
+
 
     if failures:
         print()

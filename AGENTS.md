@@ -34,7 +34,7 @@ The canonical command surface is `.agentic-template/bin/project`.
 | `project startup` | Print startup contract and state-file route |
 | `project init` | Re-run initialization inspection and postcondition guidance |
 | `project inspect` | Print compact runtime evidence |
-| `project check` | Run repository contract, profile, handoff, knowledge, spec, tooling, MCP, architecture-boundary and glossary checks |
+| `project check` | Run repository contract, profile, handoff, knowledge, spec, tooling, MCP, architecture-boundary, glossary and debt checks |
 | `project ready` | Run deterministic readiness checks that apply to the current slice |
 | `project test` | Run Gradle unit tests |
 | `project lint` | Run architecture-boundary fitness checks |
@@ -51,6 +51,7 @@ The canonical command surface is `.agentic-template/bin/project`.
 | `project check-changes` | Validate structured specs |
 | `project check-wiki` | Warn on wiki drift from knowledge and specs |
 | `project check-glossary` | Fail when the glossary drops a load-bearing term |
+| `project check-debt` | Count open debt in `DEBT.toon`; fail when an item blocks the next roadmap step |
 
 ## Architecture and dependency rules
 
