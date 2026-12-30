@@ -52,6 +52,7 @@ The canonical command surface is `.agentic-template/bin/project`.
 | `project check-wiki` | Warn on wiki drift from knowledge and specs |
 | `project check-glossary` | Fail when the glossary drops a load-bearing term |
 | `project check-debt` | Count open debt in `DEBT.toon`; fail when an item blocks the next roadmap step |
+| `project bench-identity` | Measure the candidate identity rule against a fixture's checks; JSON out, exit 1 on an unsafe merge |
 
 ## Architecture and dependency rules
 

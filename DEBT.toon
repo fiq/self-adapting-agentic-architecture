@@ -1,8 +1,7 @@
 register:
   purpose: Known technical debt, each item tied to the roadmap step at which it starts to cost. check-debt counts it and fails when an open item blocks next_step.
   updated: 2026-12-30
-  next_step: S1
-  next_step_note: S1 delivered by CHG-036. next_step moves to S2 in the change that pays DEBT-001 and DEBT-004, which check-debt reports as blocking S2.
+  next_step: S2
 
 steps:
   - id: now
@@ -30,7 +29,8 @@ items:
     costs_at: S2
     blocks: S2
     source: CHG-034
-    status: open
+    status: paid
+    paid_by: CHG-037
   - id: DEBT-002
     what: Candidate worktrees are never cleaned up. Every candidate leaves one behind, and many generations fill the disk, which has already happened once.
     costs_at: now
@@ -48,7 +48,8 @@ items:
     costs_at: S2
     blocks: S2
     source: CHG-032
-    status: open
+    status: paid
+    paid_by: CHG-037
   - id: DEBT-005
     what: Check scripts run unsandboxed with filesystem and network access, and held-out scripts are protected only because mutation scope is the workflow file.
     costs_at: wider-scope

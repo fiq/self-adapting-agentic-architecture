@@ -72,13 +72,13 @@ tasks:
     status: completed
   - id: T2
     slice: promotion score in the ledger, migration 8 (DEBT-001)
-    status: pending
+    status: completed
   - id: T3
     slice: tidy-text identity with exact-or-tidied duplicate marking (DEBT-004)
-    status: pending
+    status: completed
   - id: T4
     slice: saaa-bench-identity command and project wiring; docs, DEBT.toon, HANDOFF
-    status: pending
+    status: completed
   - id: T5
     slice: planned, not built here - parsed-meaning identity for targets that name their reader, keeping comments as part of identity because the proposer reads them
     status: pending

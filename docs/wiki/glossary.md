@@ -77,6 +77,12 @@ It is still evaluated, recorded and shown, but it is kept out of the ranking, so
 one answer produced three times counts once (`CHG-032`). A repeated
 `(id, patch)` is also recorded as a duplicate rather than aborting the run.
 
+Text files are compared after tidying: line endings, trailing spaces and
+trailing blank lines are ignored; comments, inner blank lines, case and order
+are not, because the proposer reads them (`CHG-037`). Each duplicate is marked
+`exact` (byte for byte) or `tidied`. `saaa-bench-identity` measures the rule
+against a target's own checks.
+
 
 ## Generation
 
