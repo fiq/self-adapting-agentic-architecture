@@ -14,21 +14,27 @@ Two debts block roadmap step S2 (an archive of the best answers kept across roun
 
 41 pairs: the baseline and three reference answers of `fixtures/multi-answer-workflow`, each with
 11 small edits. A merge is unsafe when the two files give different results on the 7 fixture cases
-and 4 sealed checks.
+and 4 sealed checks, or when the edit is one expected to change meaning. A comment edit is expected
+to change meaning: the proposer reads the whole file in the next round, so a comment carries intent
+into later mutations even when no check reads it.
 
 | Rule | Unsafe | Harmless edits merged |
 |---|---:|---:|
 | N0 exact bytes (today) | 0 | 0% |
 | N1 ignore end-of-file newlines | 0 | 14% |
 | N2 tidy text: line endings, trailing spaces, trailing blank lines | 0 | 43% |
-| N3 N2 and drop comments | 0 | 57% |
-| N4 parse it the way the checks read it | 0 | 100% |
+| N3 N2 and drop comments | 4 | 57% |
+| N4 parse it the way the checks read it | 4 | 100% |
 
 A deliberately wrong rule (keys only, values ignored) scored 8 unsafe, so the benchmark can fail.
 
-Decision: **who reads a file decides what counts as a change.** A model reading a prompt reads
-comments and blank lines; a script reading a config does not. N2 is safe for any text, so it is the
-default. N4 needs the target to name its reader and is planned, not built here (T5).
+N3 and N4's unsafe merges are all comment edits. A first run that treated comment edits as a
+judgement call scored them 0; that was wrong for this system, because a model is always one of the
+file's readers.
+
+Decision: **every reader of a file decides what counts as a change, and the model is always one.**
+N2 keeps comments and every line's words, so it is the default. A parsed-meaning rule (T5) is
+planned only in a form that keeps comments as part of identity; it is not built here.
 
 Limits: one fixture, synthetic edits; passing the same checks is necessary, not sufficient, for
 two files to be the same answer.

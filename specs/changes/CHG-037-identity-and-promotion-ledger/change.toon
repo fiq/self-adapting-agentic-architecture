@@ -80,5 +80,5 @@ tasks:
     slice: saaa-bench-identity command and project wiring; docs, DEBT.toon, HANDOFF
     status: pending
   - id: T5
-    slice: planned, not built here - parsed-meaning identity (N4) for targets that name their reader
+    slice: planned, not built here - parsed-meaning identity for targets that name their reader, keeping comments as part of identity because the proposer reads them
     status: pending
