@@ -40,7 +40,7 @@ final class GenerationEvaluationLoopTest {
                 },
                 () -> evaluation("candidate-c", 0.85, FitnessDecision.PROMOTE));
 
-        var generation = new GenerationEvaluationLoop(evaluator, Candidate::id).evaluate(request(), 3);
+        var generation = new GenerationEvaluationLoop(evaluator, candidate -> exactTree(candidate.id())).evaluate(request(), 3);
 
         assertThat(generation.ranked()).hasSize(2);
         assertThat(generation.unevaluated())
@@ -61,7 +61,7 @@ final class GenerationEvaluationLoopTest {
                 () -> evaluation("candidate-worse", 0.81, FitnessDecision.PROMOTE),
                 () -> evaluation("candidate-best", 0.94, FitnessDecision.PROMOTE));
 
-        var generation = new GenerationEvaluationLoop(evaluator, Candidate::id).evaluate(request(), 2);
+        var generation = new GenerationEvaluationLoop(evaluator, candidate -> exactTree(candidate.id())).evaluate(request(), 2);
 
         assertThat(generation.ranked())
                 .extracting(candidate -> candidate.candidate().id())
@@ -80,7 +80,7 @@ final class GenerationEvaluationLoopTest {
                     throw new IllegalStateException("mutation validation failed");
                 });
 
-        var generation = new GenerationEvaluationLoop(evaluator, Candidate::id).evaluate(request(), 2);
+        var generation = new GenerationEvaluationLoop(evaluator, candidate -> exactTree(candidate.id())).evaluate(request(), 2);
 
         assertThat(generation.ranked()).isEmpty();
         assertThat(generation.winner()).isEmpty();
@@ -93,7 +93,7 @@ final class GenerationEvaluationLoopTest {
     void aGenerationMustHaveAtLeastOneCandidate() {
         var evaluator = evaluatorReturning(() -> evaluation("candidate-a", 0.90, FitnessDecision.PROMOTE));
 
-        assertThatThrownBy(() -> new GenerationEvaluationLoop(evaluator, Candidate::id).evaluate(request(), 0))
+        assertThatThrownBy(() -> new GenerationEvaluationLoop(evaluator, candidate -> exactTree(candidate.id())).evaluate(request(), 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("at least one candidate");
     }
@@ -105,13 +105,15 @@ final class GenerationEvaluationLoopTest {
                 () -> evaluationForMutation("candidate-a", "MUT-same", "patch body", 0.99),
                 () -> evaluationForMutation("candidate-b", "MUT-other", "another proposal", 0.95));
 
-        var generation = new GenerationEvaluationLoop(evaluator, candidate -> "one-tree").evaluate(request(), 3);
+        var generation = new GenerationEvaluationLoop(evaluator,
+                candidate -> new TreeIdentity("one-tree", candidate.id().equals("candidate-b") ? "other" : "first")).evaluate(request(), 3);
 
         assertThat(generation.ranked()).extracting(entry -> entry.candidate().id())
                 .containsExactly("candidate-z");
         assertThat(generation.duplicates()).containsExactly(
-                new com.dreamthought.saaa.domain.DuplicateCandidate("candidate-a", "candidate-z"),
-                new com.dreamthought.saaa.domain.DuplicateCandidate("candidate-b", "candidate-z"));
+                new com.dreamthought.saaa.domain.DuplicateCandidate("candidate-a", "candidate-z", com.dreamthought.saaa.domain.DuplicateCandidate.MatchKind.EXACT),
+                new com.dreamthought.saaa.domain.DuplicateCandidate("candidate-b", "candidate-z",
+                        com.dreamthought.saaa.domain.DuplicateCandidate.MatchKind.TIDIED));
         assertThat(generation.winner()).get().extracting(entry -> entry.candidate().id())
                 .isEqualTo("candidate-z");
         assertThat(generation.spread()).isEmpty();
@@ -127,7 +129,7 @@ final class GenerationEvaluationLoopTest {
         var other = new CandidateEvaluation(first.mutation(), result("candidate-b", 0.8,
                 FitnessDecision.PROMOTE, FitnessResultFixtures.context(0.6)));
         var loop = new GenerationEvaluationLoop(evaluatorReturning(() -> first, () -> other),
-                candidate -> "same-tree");
+                candidate -> exactTree("same-tree"));
 
         assertThatThrownBy(() -> loop.evaluate(request(), 2))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -140,7 +142,7 @@ final class GenerationEvaluationLoopTest {
                 () -> evaluationForMutation("candidate-a", "MUT-shared", "same proposal", 0.90),
                 () -> evaluationForMutation("candidate-b", "MUT-shared", "same proposal", 0.85));
 
-        var generation = new GenerationEvaluationLoop(evaluator, Candidate::id).evaluate(request(), 2);
+        var generation = new GenerationEvaluationLoop(evaluator, candidate -> exactTree(candidate.id())).evaluate(request(), 2);
 
         assertThat(generation.ranked()).extracting(entry -> entry.candidate().id())
                 .containsExactly("candidate-a", "candidate-b");
@@ -167,7 +169,7 @@ final class GenerationEvaluationLoopTest {
                 () -> evaluation("candidate-c", 0.7, FitnessDecision.PROMOTE));
         RealisedTreeIdentity identity = candidate -> {
             if (candidate.id().equals("candidate-c")) throw failure;
-            return "same-tree";
+            return exactTree("same-tree");
         };
 
         assertThatThrownBy(() -> new GenerationEvaluationLoop(evaluator, identity)
@@ -205,7 +207,7 @@ final class GenerationEvaluationLoopTest {
                 () -> evaluationForMutation("candidate-a", "MUT-one", "patch one", 0.90),
                 () -> evaluationForMutation("candidate-b", "MUT-two", "patch two", 0.85));
 
-        var generation = new GenerationEvaluationLoop(evaluator, Candidate::id).evaluate(request(), 2);
+        var generation = new GenerationEvaluationLoop(evaluator, candidate -> exactTree(candidate.id())).evaluate(request(), 2);
 
         assertThat(generation.evaluatedCount()).isEqualTo(2);
         assertThat(generation.spread()).isPresent();
@@ -220,7 +222,7 @@ final class GenerationEvaluationLoopTest {
         var loop = new GenerationEvaluationLoop(evaluatorReturning(
                 () -> { throw new AttemptFailedAfterProposalException(
                         new IllegalStateException("mutation validation failed: scope"), spent); },
-                () -> { throw new IllegalStateException("transport"); }), Candidate::id);
+                () -> { throw new IllegalStateException("transport"); }), candidate -> exactTree(candidate.id()));
 
         var generation = loop.evaluate(request(), 2);
 
@@ -271,5 +273,10 @@ final class GenerationEvaluationLoopTest {
                 baseline,
                 new RetrievalQuery(RetrievalMode.NONE, "task", baseline, "0".repeat(40),
                         List.of("workflow.yaml"), Optional.empty()));
+    }
+
+    /** A tree whose tidied and exact ids agree, as for byte-identical files. */
+    private static TreeIdentity exactTree(String id) {
+        return new TreeIdentity(id, id);
     }
 }

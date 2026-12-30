@@ -91,7 +91,7 @@ final class RankedGenerationTest {
     void duplicateCandidateIdsMustBeUnique() {
         var first = result("first", 0.9, FitnessDecision.PROMOTE);
         assertThatThrownBy(() -> new RankedGeneration(List.of(first), List.of(), List.of(
-                new DuplicateCandidate("repeated", "first"), new DuplicateCandidate("repeated", "first"))))
+                new DuplicateCandidate("repeated", "first", DuplicateCandidate.MatchKind.EXACT), new DuplicateCandidate("repeated", "first", DuplicateCandidate.MatchKind.EXACT))))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("must be unique");
     }
 
@@ -100,7 +100,7 @@ final class RankedGenerationTest {
         var first = result("first", 0.9, FitnessDecision.PROMOTE);
         var second = result("second", 0.8, FitnessDecision.PROMOTE);
         assertThatThrownBy(() -> new RankedGeneration(List.of(first, second), List.of(),
-                List.of(new DuplicateCandidate("second", "first"))))
+                List.of(new DuplicateCandidate("second", "first", DuplicateCandidate.MatchKind.EXACT))))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("disjoint");
     }
 
@@ -108,7 +108,7 @@ final class RankedGenerationTest {
     void aDuplicateCannotReferenceItself() {
         var first = result("first", 0.9, FitnessDecision.PROMOTE);
         assertThatThrownBy(() -> new RankedGeneration(List.of(first), List.of(),
-                List.of(new DuplicateCandidate("repeated", "repeated"))))
+                List.of(new DuplicateCandidate("repeated", "repeated", DuplicateCandidate.MatchKind.EXACT))))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("same as itself");
     }
 
@@ -116,7 +116,7 @@ final class RankedGenerationTest {
     void aDuplicateMustReferenceARankedCandidate() {
         var first = result("first", 0.9, FitnessDecision.PROMOTE);
         assertThatThrownBy(() -> new RankedGeneration(List.of(first), List.of(),
-                List.of(new DuplicateCandidate("repeated", "missing"))))
+                List.of(new DuplicateCandidate("repeated", "missing", DuplicateCandidate.MatchKind.EXACT))))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("reference a ranked candidate");
     }
 

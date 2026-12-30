@@ -28,9 +28,30 @@ final class SqliteExperimentMetadataStoreIntegrationTest {
     @TempDir
     private Path tempDir;
 
+    @Test
+    void migrationEightLeavesOldRowsNull() throws SQLException {
+        Path database = tempDir.resolve("old.sqlite");
+        var store = new SqliteExperimentMetadataStore(database);
+        store.recordFitness(scored("old", 0.81, com.dreamthought.saaa.domain.FitnessDecision.PROMOTE));
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + database);
+             var statement = connection.createStatement()) {
+            statement.execute("alter table fitness_results drop column promotion_score");
+            statement.execute("alter table generation_duplicates drop column match_kind");
+            statement.execute("delete from schema_migrations where version = 8");
+        }
+        new SqliteExperimentMetadataStore(database);
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + database)) {
+            assertThat(singleText(connection,
+                    "select decision from fitness_results where candidate_id = ? and promotion_score is null", "old"))
+                    .isEqualTo("PROMOTE");
+            assertThat(singleDouble(connection, "select raw_magnitude from fitness_results where candidate_id = ?", "old"))
+                    .isEqualTo(0.81);
+        }
+    }
+
     /** CHG-032 S3: migrate existing ledgers and record duplicate links without recounting usage. */
     @Test
-    void recordsEachDuplicateAndTheCandidateItRepeats() throws SQLException {
+    void recordsEachDuplicateAndTheCandidateItRepeats() throws Exception {
         Path database = tempDir.resolve("duplicates.sqlite");
         var store = new SqliteExperimentMetadataStore(database);
         var first = scored("candidate-first", 0.81, com.dreamthought.saaa.domain.FitnessDecision.PROMOTE);
@@ -46,13 +67,15 @@ final class SqliteExperimentMetadataStoreIntegrationTest {
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + database.toAbsolutePath());
              var statement = connection.createStatement()) {
             statement.execute("drop table generation_duplicates");
-            statement.execute("delete from schema_migrations where version = 6");
+            statement.execute("alter table fitness_results drop column promotion_score");
+            statement.execute("delete from schema_migrations where version in (6, 8)");
         }
         store = new SqliteExperimentMetadataStore(database);
         var generation = new com.dreamthought.saaa.domain.RankedGeneration(
                 List.of(first), List.of(), List.of(
-                        new com.dreamthought.saaa.domain.DuplicateCandidate("candidate-z-second", "candidate-first"),
-                        new com.dreamthought.saaa.domain.DuplicateCandidate("candidate-a-third", "candidate-first")));
+                        new com.dreamthought.saaa.domain.DuplicateCandidate("candidate-z-second", "candidate-first",
+                                com.dreamthought.saaa.domain.DuplicateCandidate.MatchKind.TIDIED),
+                        new com.dreamthought.saaa.domain.DuplicateCandidate("candidate-a-third", "candidate-first", com.dreamthought.saaa.domain.DuplicateCandidate.MatchKind.EXACT)));
         var record = new com.dreamthought.saaa.domain.GenerationRecord("duplicate-run", generation, Instant.EPOCH);
         store.recordGeneration(record);
         // Reopening and recording again exercises migration idempotence and child-row replacement.
@@ -60,6 +83,18 @@ final class SqliteExperimentMetadataStoreIntegrationTest {
         store.recordGeneration(record);
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + database.toAbsolutePath())) {
             assertThat(count(connection, "generation_duplicates")).isEqualTo(2);
+            assertThat(singleText(connection,
+                    "select match_kind from generation_duplicates where candidate_id = ?", "candidate-z-second"))
+                    .isEqualTo("tidied");
+            assertThat(singleText(connection,
+                    "select match_kind from generation_duplicates where candidate_id = ?", "candidate-a-third"))
+                    .isEqualTo("exact");
+            Path journal = tempDir.resolve("journal.md");
+            new com.dreamthought.saaa.adapters.journal.JournalReporter(journal, java.time.Clock.systemUTC())
+                    .generationRanked(generation);
+            assertThat(java.nio.file.Files.readString(journal))
+                    .contains("candidate-z-second  realised the same files as candidate-first (tidied); not ranked",
+                            "candidate-a-third  realised the same files as candidate-first (exact); not ranked");
             assertThat(singleText(connection, """
                     select group_concat(position || ':' || candidate_id, ',') from (
                       select position, candidate_id from generation_duplicates
@@ -111,7 +146,7 @@ final class SqliteExperimentMetadataStoreIntegrationTest {
         store.recordUsage(unavailable, AgentUsage.none());
 
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + database.toAbsolutePath())) {
-            assertThat(count(connection, "schema_migrations")).isEqualTo(7);
+            assertThat(count(connection, "schema_migrations")).isEqualTo(8);
             assertThat(singleText(connection,
                     "select provider || ':' || model || ':' || input_tokens || ':' || output_tokens"
                             + " || ':' || coalesce(credits_consumed, 'null') || ':' || wall_clock_millis || ':' || retries"
@@ -191,7 +226,7 @@ final class SqliteExperimentMetadataStoreIntegrationTest {
         store.recordCandidate(candidate);
 
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + database.toAbsolutePath())) {
-            assertThat(count(connection, "schema_migrations")).isEqualTo(7);
+            assertThat(count(connection, "schema_migrations")).isEqualTo(8);
             assertThat(singleText(connection, "select branch_name from candidates where id = ?", candidate.id()))
                     .isEqualTo(candidate.branchName());
             assertThat(singleText(connection, "select decision from fitness_results where candidate_id = ?", candidate.id()))

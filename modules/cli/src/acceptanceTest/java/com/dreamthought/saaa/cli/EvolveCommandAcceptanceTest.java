@@ -482,7 +482,7 @@ final class EvolveCommandAcceptanceTest {
             assertThat(exitCode).isZero();
             assertThat(Files.readString(target.resolve("journal.md")))
                     .contains("- duplicate  candidate-s3-run-c2-mut-live-repeat  realised the same files as "
-                            + "candidate-s3-run-c1-mut-live-repeat; not ranked");
+                            + "candidate-s3-run-c1-mut-live-repeat (exact); not ranked");
             try (var connection = DriverManager.getConnection(
                     "jdbc:sqlite:" + repo.resolve(".saaa/experiments.sqlite").toAbsolutePath())) {
                 assertThat(countRows(connection,
@@ -1286,6 +1286,19 @@ final class EvolveCommandAcceptanceTest {
         String journal = runWithHeldOutCase(tempDir.resolve("thin"), 1, false);
         assertThat(journal).contains("held-out-check FAILED", "| decision | PROMOTE |", "| promotion score | 0.9964285714285714 |", "Promotion score 0.9964285714285714 against a threshold of 0.80 (fitness");
         assertThat(scoreOf(journal)).isLessThan(new java.math.BigDecimal("0.80"));
+    }
+
+    @Test
+    void ledgerStoresThePromotionScore(@TempDir Path root) throws Exception {
+        String journal = runWithHeldOutCase(root, 1, false);
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + root.resolve("repo/.saaa/experiments.sqlite"));
+             var statement = connection.createStatement();
+             var rows = statement.executeQuery("select raw_magnitude, promotion_score from fitness_results")) {
+            assertThat(rows.next()).isTrue();
+            assertThat(rows.getDouble(1)).isEqualTo(scoreOf(journal).doubleValue());
+            assertThat(rows.getDouble(2)).isEqualTo(0.9964285714285714).isGreaterThan(rows.getDouble(1));
+            assertThat(journal).contains("| promotion score | " + rows.getDouble(2) + " |");
+        }
     }
 
     /**

@@ -112,7 +112,7 @@ final class ConsoleReporterTest {
         reporter.generationRanked(new RankedGeneration(
                 List.of(result("first", "0.9", FitnessDecision.PROMOTE)),
                 List.of(new UnevaluatedCandidate("failed", "no worktree")),
-                List.of(new com.dreamthought.saaa.domain.DuplicateCandidate("second", "first"))));
+                List.of(new com.dreamthought.saaa.domain.DuplicateCandidate("second", "first", com.dreamthought.saaa.domain.DuplicateCandidate.MatchKind.EXACT))));
 
         assertThat(output.toString().lines()).contains(
                 "  generation 3 candidates: 1 ranked, 1 duplicates, 1 without evidence",
