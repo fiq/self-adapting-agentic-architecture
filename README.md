@@ -138,10 +138,9 @@ Why this exists: two failure modes follow every model around. It can state,
 fluently, something that is not so — hallucination. And it learned from a
 training corpus that froze, so its defaults age — yesterday's idioms proposed
 with confidence into a field that has moved on. A better prompt fixes neither,
-because the same model ends up grading its own homework.
+because the same model ends up judging its own work.
 
-The counterweight is empiricism plus determinism. Everything the loop believes,
-it measured: a proposal is executed, not read, and its score comes from check
+The answer is measurement plus fixed rules. The loop measures every claim it treats as true: it runs a proposal rather than reading it, and its score comes from check
 scripts you wrote, run against an isolated worktree. Everything it decides,
 fixed code decides: validation, the pass-or-fail gates, the weighted
 objectives, the 0.80 promotion threshold and the promote-or-discard rule are
@@ -155,9 +154,7 @@ guardrails. Anything that is a file and can be graded by a script exiting 0 or
 yet.
 
 This is an experiment, and an early one. The loop runs end to end for one
-candidate per run, or several as one generation with `--candidates`. The
-default proposer is a canned file, so a stock run proves the pipe rather than
-that a model has good ideas, and no run measures a benchmark unless
+candidate per run, or several as one generation with `--candidates`. The default proposer reads a fixed file, so a default run shows that the loop works, not that a model has good ideas, and no run measures a benchmark unless
 `--benchmark` says which one to run. [Why this shape](#why-this-shape) covers
 the genetic-programming lineage it is borrowing from and what the borrowing is
 for.
@@ -247,7 +244,7 @@ implemented** means no code.
 | Benchmark-backed objectives | Partial | `--benchmark`/`--benchmark-budget` wire a real `JmhBenchmarkRunner` from `:cli` into `EvolveRunner`; with neither flag given the run still measures nothing, and only one static JMH benchmark class ships, and it runs with no warmup, one iteration and no forks, so a single measurement is dominated by noise rather than by the candidate |
 | Behavioural-safety evidence | Partial | `--safety-probe` names checks whose pass fraction becomes the objective; a probe that did not run counts as failed. Probes grade rather than gate: a failing probe discards no candidate through a gate, but it lowers the promotion score and can push it below `0.80`. With no probes declared the objective is not measured, and the remaining weights are renormalised |
 | Retrieval treatments | Partial | `NONE` needs nothing; `VECTOR`, `GRAPH` and `HYBRID` need Neo4j and an embedding endpoint |
-| Population, ranking, selection | Partial | `--candidates N` evaluates N candidates against one baseline, one at a time, each in its own worktree, all proposed from the same retrieved evidence and scored under one scoring fingerprint. Ranking selects among the candidates the gates promoted and never overrides them, so a generation where nothing promoted records no winner. The journal and the experiment ledger carry the order, the winner, the shared scoring fingerprint, how many of N produced evidence and the spread of scores. A live proposer can fill a generation, asked for each variant by number. Two candidates are the same when their commits hold the same files (the candidate's own audit envelope aside): the first ranks, and each later one is recorded and shown as a duplicate of it, outside the ranking, winner and spread (`CHG-032`, `Q-013`). Partial because the first live generations (2026-11-07, toy fixture, see ADR-0002) measured a spread of 0.00: without a stated goal every candidate failed the same checks, and with one all three realised the identical file under three different ids, which now ranks once. `fixtures/multi-answer-workflow` is the target with more than one good answer (`CHG-033`); its first live generation (2026-12-05, `nw5`) measured a spread of 0.16 across three distinct answers, with one duplicate recorded. Generations do not yet iterate |
+| Population, ranking, selection | Partial | `--candidates N` evaluates N candidates against one baseline, one at a time, each in its own worktree, all proposed from the same retrieved evidence and scored under one scoring fingerprint. Ranking selects among the candidates the gates promoted and never overrides them, so a generation where nothing promoted records no winner. The journal and the experiment ledger carry the order, the winner, the shared scoring fingerprint, how many of N produced evidence and the spread of scores. A live proposer can fill a generation, asked for each variant by number. Two candidates are the same when their commits hold the same files, not counting the candidate's own audit record under `.saaa/`: the first ranks, and each later one is recorded and shown as a duplicate of it, outside the ranking, winner and spread (`CHG-032`, `Q-013`). Partial because the first live generations (2026-11-07, toy fixture, see ADR-0002) measured a spread of 0.00: without a stated goal every candidate failed the same checks, and with one all three realised the identical file under three different ids, which now ranks once. `fixtures/multi-answer-workflow` is the target with more than one good answer (`CHG-033`); its first live generation (2026-12-05, `nw5`) measured a spread of 0.16 across three distinct answers, with one duplicate recorded. Generations do not yet iterate |
 | Recombination | Not implemented | `ConceptualCrossoverPolicy` exists with unit tests and is wired into no command |
 | Evolving product code | Partial | `--workflow-file` accepts any regular file and an acceptance test targets a Java file; realisation is whole-file replacement, not an AST edit |
 
@@ -289,13 +286,8 @@ evidence, then ranked. Three things are worth knowing before using it.
   which of the promoted ones is best, so a generation where nothing promoted
   records no winner rather than promoting the least bad candidate.
 - **The spread is the point, not a detail.** It is the distance between the best
-  and worst magnitudes in the generation. If it is zero, ranking discriminated
-  between nothing and the population bought you nothing, which is a finding worth
-  having rather than one worth hiding.
-- **A generation refuses to rank one candidate against itself.** If two
-  candidates carry the same mutation the run fails, because the run's namespace
-  would otherwise give them distinct ids, distinct worktrees and a ranking that
-  looks like a population and is not one.
+  and worst magnitudes in the generation. If it is zero, ranking separated nothing and the population gained you nothing. That is a useful finding, not one to hide.
+- **A generation refuses to rank one candidate against itself.** Two candidates whose commits hold the same files are the same candidate: the first ranks, and each later one is recorded as a duplicate outside the ranking, winner and spread (`CHG-032`). Otherwise distinct ids and worktrees would give a ranking that looks like a population and is not one.
 
 ```
   saaa-evolve --candidates 3
@@ -344,8 +336,7 @@ reported as an `error` line and the session stays open; only end-of-input or an
 explicit `quit` closes it.
 
 `target CODE /path/to/repository` uses the same current whole-file realization
-and declared behaviour checks. It is useful for bounded experiments, but does
-not claim AST-aware or language-specific code mutation. `route` exposes the
+and declared behaviour checks. It is useful for bounded experiments, but it does not claim code mutation that understands the syntax tree (AST-aware) or targets one language. `route` exposes the
 already configured `fixture`, `openai-compatible`, and `acp` profiles; it does
 not select a model automatically. MCP remains the agent-host surface, while
 `saaa sa` is the primary interactive user experience.
@@ -562,8 +553,7 @@ candidate's mutated file contains — `:benchmarks` compiles once, ahead of any 
 or no configured budget is skipped rather than failed, so partial or absent benchmark evidence is
 invisible rather than a gate failure.
 
-`subject.objective.behavioral_safety` is the literal constant `1.0`. SAAA evaluates no behavioural
-safety property. It contributes 0.10 of unearned weight.
+`subject.objective.behavioral_safety` is the pass fraction of the checks named by `--safety-probe`. With no probe declared it is not measured and carries no weight; SAAA evaluates no safety property you did not name.
 
 `subject.objective.parsimony` is the one that always varies, with no flag needed. `linesChanged`
 comes from the candidate commit against its first parent through JGit, summing `lengthA + lengthB`
@@ -593,10 +583,7 @@ cheap to run repeatedly, treats absent evidence as visible failure, and stays
 versioned. SAAA currently manages the last two.
 
 A candidate can optimise the checks rather than the intended behaviour when the
-checks are weak or observable. What narrows that here: check scripts come from
-`HEAD`, so a candidate cannot introduce the script that grades it within the
-same run; a check program named by path must resolve inside the worktree and
-must not be a symlink; the check environment is scrubbed to `PATH`, `HOME`,
+checks are weak or observable. Here is what limits that risk: check scripts come from `HEAD`, so a candidate cannot add the script that grades it in the same run; a check program named by path must be inside the worktree and must not be a symlink; the check environment is scrubbed to `PATH`, `HOME`,
 `LANG`, `LC_*` and `JAVA_HOME` with provider credentials denied, and an
 acceptance test asserts a candidate reading the API key sees the empty string;
 the MCP input schema is closed against fields that would force promotion,

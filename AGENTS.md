@@ -572,9 +572,7 @@ documents alike.
 - When asking for a decision, attach a recommendation to each option and say
   plainly what you do *not* need decided.
 
-Precision and plainness are not in tension. The failure mode is not length: it
-is jargon used before it is introduced, and structure that buries the decision
-inside the analysis. Keep the class names and `file:line` evidence, and put them
+Precision and plainness are not in tension. The problem is not length. It is jargon used before it is introduced, and structure that hides the decision inside the analysis. Keep the class names and `file:line` evidence, and put them
 where they support a claim rather than where they carry it.
 
 The same standard governs `README.md` and the documents under `docs/`. Do not
@@ -588,8 +586,7 @@ claim in the rewrite has to be present in the original.
 
 The characteristic failure is an invented summary sentence: a tidy
 generalisation such as "each port is filled by an adapter", which reads well,
-was never claimed, and is false. That exact sentence reached `docs/wiki/` in a
-delegated pass and inverted the deterministic boundary, because scoring
+was never claimed, and is false. That exact sentence reached `docs/wiki/` in an edit by a delegated agent and reversed the deterministic boundary, because scoring
 deliberately does not live in an adapter. Reviewing prose for style does not
 catch these; only checking each claim against the source does.
 
@@ -613,8 +610,7 @@ state where relevant, and knowledge consulted/proposals/no-record rationale.
 ## Commit message hygiene
 
 Never put a session URL, session identifier, API key, token or any other
-credential-shaped string in a commit message. This repository is public, and a
-commit message cannot be redacted after the fact: rewriting history leaves the
+credential-shaped string in a commit message. This repository is public, and part of a commit message cannot be removed once the commit exists: rewriting history leaves the
 original commits fetchable by SHA on the host, visible in pull request views, and
 present in every existing clone and fork.
 

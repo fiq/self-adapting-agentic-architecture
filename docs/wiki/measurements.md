@@ -15,7 +15,7 @@ Four generations of three candidates each, against neuralwatt
 | Run | Outcome |
 |---|---|
 | `nw1`, `nw2` | Invalid. The prompt asked for "patch text" and the realiser wrote the model's diff as the whole file. Fixed by `CHG-030`. |
-| `nw3` | Three whole-file candidates, all failing the same two checks. Spread 0.00. |
+| `nw3` | Three candidates, each replacing the whole file, all failing the same two checks. Spread (the gap between the best and worst score in the generation) 0.00. |
 | `nw4` | Three candidates, all PROMOTE at 0.99, all the identical file under three ids. Spread 0.00. |
 
 - **What it showed:** the variant ask did not produce variation, and the old
@@ -66,8 +66,7 @@ behaviour; the held-out cases were not described to the model.
   only by a trailing newline and were not.
 - **Cost:** 2,445 input and 5,022 output tokens, about 47 s of model time, no
   rejected asks.
-- **Not shown:** that the order is right. That needs a sealed check the score
-  never sees.
+- **Not shown:** that the order is right. That needs a sealed check: tests the score never sees, run after ranking. It is planned as roadmap step S1 (`DEBT.toon`), not yet built.
 
 ## Not yet measured
 
