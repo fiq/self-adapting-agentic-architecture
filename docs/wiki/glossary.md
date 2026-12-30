@@ -83,11 +83,17 @@ one answer produced three times counts once (`CHG-032`). A repeated
 ## Generation
 
 A set of candidates proposed from one baseline, evaluated one at a time against
-identical evidence, and ranked. Asked for with `--candidates N`. A generation
+identical evidence, and ranked. *Identical evidence* means every candidate is
+proposed from the same retrieved context, fetched once per run; each candidate
+still produces its own check results. Asked for with `--candidates N`. A generation
 adds no evaluation of its own; what it adds is a comparison, which is why every
 candidate in one must share a scoring fingerprint.
 
 ## Held-Out Case
+
+Two scores matter here. The **promotion score** is the number compared with
+`0.80` once the gates pass; it leaves held-out cases out. The **fitness** is the
+weighted score that ranks candidates within a decision; it counts them.
 
 A behaviour case, given with `--held-out-case`, that runs and is scored but
 decides no gate. A failing one lowers `task_success` without discarding the

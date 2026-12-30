@@ -245,9 +245,9 @@ implemented** means no code.
 | Interactive harness session | Partial | `saaa sa` exposes explicit target and proposer-route selection, then runs either bounded whole-file workflow or code evolution through the existing deterministic loop |
 | MCP exposure | Partial | `saaa-mcp` offers the `saaa_evolve` tool to other agents over the Model Context Protocol on standard input and output; startup and the tool's input contract are tested, client-disconnect handling is not |
 | Benchmark-backed objectives | Partial | `--benchmark`/`--benchmark-budget` wire a real `JmhBenchmarkRunner` from `:cli` into `EvolveRunner`; with neither flag given the run still measures nothing, and only one static JMH benchmark class ships, and it runs with no warmup, one iteration and no forks, so a single measurement is dominated by noise rather than by the candidate |
-| Behavioural-safety evidence | Partial | `--safety-probe` names checks whose pass fraction becomes the objective; a probe that did not run counts as failed. Probes grade rather than gate, so a failing probe lowers the score and does not discard. With no probes declared the objective stays at `1.0` |
+| Behavioural-safety evidence | Partial | `--safety-probe` names checks whose pass fraction becomes the objective; a probe that did not run counts as failed. Probes grade rather than gate: a failing probe discards no candidate through a gate, but it lowers the promotion score and can push it below `0.80`. With no probes declared the objective is not measured, and the remaining weights are renormalised |
 | Retrieval treatments | Partial | `NONE` needs nothing; `VECTOR`, `GRAPH` and `HYBRID` need Neo4j and an embedding endpoint |
-| Population, ranking, selection | Partial | `--candidates N` evaluates N candidates against one baseline, one at a time, each in its own worktree, and ranks them on identical evidence. Ranking selects among the candidates the gates promoted and never overrides them, so a generation where nothing promoted records no winner. The journal and the experiment ledger carry the order, the winner, the shared scoring fingerprint, how many of N produced evidence and the spread of scores. A live proposer can fill a generation, asked for each variant by number. Two candidates are the same when their commits hold the same files (the candidate's own audit envelope aside): the first ranks, and each later one is recorded and shown as a duplicate of it, outside the ranking, winner and spread (`CHG-032`, `Q-013`). Partial because the first live generations (2026-11-07, toy fixture, see ADR-0002) measured a spread of 0.00: without a stated goal every candidate failed the same checks, and with one all three realised the identical file under three different ids, which now ranks once. `fixtures/multi-answer-workflow` is the target with more than one good answer (`CHG-033`); its first live generation (2026-12-05, `nw5`) measured a spread of 0.16 across three distinct answers, with one duplicate recorded. Generations do not yet iterate |
+| Population, ranking, selection | Partial | `--candidates N` evaluates N candidates against one baseline, one at a time, each in its own worktree, all proposed from the same retrieved evidence and scored under one scoring fingerprint. Ranking selects among the candidates the gates promoted and never overrides them, so a generation where nothing promoted records no winner. The journal and the experiment ledger carry the order, the winner, the shared scoring fingerprint, how many of N produced evidence and the spread of scores. A live proposer can fill a generation, asked for each variant by number. Two candidates are the same when their commits hold the same files (the candidate's own audit envelope aside): the first ranks, and each later one is recorded and shown as a duplicate of it, outside the ranking, winner and spread (`CHG-032`, `Q-013`). Partial because the first live generations (2026-11-07, toy fixture, see ADR-0002) measured a spread of 0.00: without a stated goal every candidate failed the same checks, and with one all three realised the identical file under three different ids, which now ranks once. `fixtures/multi-answer-workflow` is the target with more than one good answer (`CHG-033`); its first live generation (2026-12-05, `nw5`) measured a spread of 0.16 across three distinct answers, with one duplicate recorded. Generations do not yet iterate |
 | Recombination | Not implemented | `ConceptualCrossoverPolicy` exists with unit tests and is wired into no command |
 | Evolving product code | Partial | `--workflow-file` accepts any regular file and an acceptance test targets a Java file; realisation is whole-file replacement, not an AST edit |
 
@@ -419,12 +419,10 @@ threshold; the decision, not the number, is what promotes. In code those facts
 travel together as one `FitnessScore`, whose ordering puts a promotion ahead of
 a discard before comparing their magnitudes.
 
-A second scorer entry point exists that takes the mutation contract and enforces
-the `required_evidence` ids that contract declares, as gates additional to the
-ones below, weighting against the contract's own objective set. Nothing wires it:
-the port the CLI scores through has no parameter for a contract. Every number and
-every claim in the rest of this section describes the path that does run, and is
-unaffected by it. See `RISK-002`.
+With `--operator`, the CLI passes a mutation contract to the scorer, and each
+`--required-evidence` id becomes a gate in addition to the ones below: the named
+check must exist and pass. A run without `--operator` takes the contractless
+path, which applies only the gates below. See `RISK-002`.
 
 ```text
 candidate --> hard gates pass? --no--> discard
@@ -437,7 +435,8 @@ candidate --> hard gates pass? --no--> discard
 
 eligible(c)  = every hard gate passes
 fitness(c)   = Σ weight_i × objective_i(c) / Σ weight_i     (measured objectives only)
-promotion(c) = fitness(c) with held-out cases left out of task_success
+promotion(c) = fitness(c) with held-out cases left out of task_success and, with one run,
+               held-out timeouts left out of reliability
 promote(c)   = eligible(c) and promotion(c) >= 0.80
 ```
 
@@ -453,9 +452,9 @@ the raw magnitude lets a population tell a near miss apart from a total failure.
 
 | Gate | Fails when |
 |---|---|
-| `subject.invariant.deterministic_checks` | any check failed, or no check evidence was produced at all |
-| `subject.invariant.required_behavior_cases` | any declared behaviour case failed or produced no evidence of its own |
-| `subject.invariant.required_objective_scores` | any objective below is missing, or is not a finite number in `[0, 1]` |
+| `subject.invariant.deterministic_checks` | a gating check failed, or no check evidence was produced at all; held-out cases, safety probes and repeat runs do not gate |
+| `subject.invariant.required_behavior_cases` | no `--behaviour-case` was given, or one failed or produced no evidence of its own on its first run |
+| `subject.invariant.required_objective_scores` | a measured objective is missing, or is not a finite number in `[0, 1]`; unmeasured objectives are left out, not failed |
 | `subject.invariant.non_empty_realization` | the candidate commit changed no file outside its own `.saaa/` bookkeeping |
 
 Absent evidence counts as failure everywhere: a behaviour you asked for and got
@@ -528,8 +527,8 @@ first run gates exactly as before; the extra runs are graded, and the objective 
 of runs that passed.
 
 So a candidate that passes eight of ten runs is still eligible — it met the gate — but scores `0.8`
-where a candidate passing all ten scores `1.0`. Both promote, and they no longer look identical
-afterwards. That is the point: choosing which of two winners to breed from needs them to differ.
+where a candidate passing all ten scores `1.0`. Both promote if their promotion scores reach
+`0.80`, and they no longer look identical afterwards. That is the point: choosing which of two winners to breed from needs them to differ.
 
 A flaky run does not fail a *gate*: the repeats are withheld from the checks gate in the same way
 safety probes are. But grading is not immunity. A graded objective moves the weighted sum, and a sum
@@ -572,13 +571,14 @@ does not inflate the diff; everything else counts, including generated files and
 or above `--max-lines` it clamps to 0.0, and `--max-lines` is also a pre-realisation validator, so a
 patch exceeding the budget is rejected before a candidate exists and the run exits non-zero.
 
-So through `PhenotypeBridgeScorer`, the only scorer the CLI wires, an ordinary run with no
-`--benchmark` flags cannot fall below a weighted sum of `0.90`, and the `0.80` threshold cannot
-reject an eligible candidate on evidence alone. Configuring `--benchmark` and `--benchmark-budget`
-is the one way to make `cost_latency_budget` pull that floor down; the CLI acceptance test
+So with one run, no safety probe and no benchmark, an eligible candidate's promotion score
+cannot fall below `(0.40 + 0.20) / 0.70 ≈ 0.857`: every required case passed, reliability is
+`1.0`, and parsimony at worst is `0.0`. Three things can pull it below `0.80`: failing repeat runs
+(`--reliability-runs`), failing safety probes (`--safety-probe`), and a benchmark over its budget
+(`--benchmark` with `--benchmark-budget`). For the last, the CLI acceptance test
 `EvolveCommandAcceptanceTest.wiresARealBenchmarkRunnerSoAnOverBudgetMeasurementDiscardsAnOtherwisePromotingCandidate`
-demonstrates an otherwise-promoting candidate discarded this way. The gates are still the decision
-for every other objective; the score is a record of it. `PhenotypeFitnessScorer` underneath compares
+demonstrates an otherwise-promoting candidate discarded this way. Without any of those three, the
+gates alone decide and the score is a record. `PhenotypeFitnessScorer` underneath compares
 properly and the golden corpus exercises both sides of the threshold, and now one CLI path can too.
 
 ### The limitation of deterministic fitness

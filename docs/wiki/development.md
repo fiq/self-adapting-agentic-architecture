@@ -36,7 +36,8 @@ The `evolve` command:
 Behaviour cases:
 
 - Each `--behaviour-case <name>` is verified by `<name>.sh` in the target
-  folder, and every declared case must pass before promotion.
+  folder, and every `--behaviour-case` must pass on its first run before
+  promotion. Held-out cases run too but never decide promotion.
 - Declaring a case without wiring its check would let the required-behaviour
   hard gate pass without the evidence it names, so the mapping is total by
   construction.

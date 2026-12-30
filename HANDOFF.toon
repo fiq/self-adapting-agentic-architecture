@@ -1,9 +1,9 @@
 session:
   updated: 2026-12-30
-  status: debt_register_in_review
-  branch: chore/debt-register, based on main c27a058 (PR #67, CHG-034, merged)
-  worktree: .worktrees/debt-register
-  head: chore/debt-register, pushed; merge after review and CI
+  status: docs_audit_fixes_in_review
+  branch: docs/audit-fixes, based on main 3e7d26b (PR #69, CHG-035 debt register, merged)
+  worktree: .worktrees/audit
+  head: docs/audit-fixes; merge after review and CI
   head_note: 2026-11-07 session, second half. CHG-032 answers Q-013 - candidates are identified by their committed files minus the audit envelope, and repeats are recorded as duplicates rather than ranked or aborting. CHG-033 adds fixtures/multi-answer-workflow, a target with more than one good answer. codex implemented CHG-032 and Sonnet CHG-033; codex and GLM-5.3 reviewed both, every finding was verified and fixed. The implementer first moved the audit envelope out of Git to make trees match; the lead reverted that, because Git deletes that folder with the worktree.
   transport_note: git over ssh for fetch, push and rebase. The key lives in an agent socket under ~/.ssh/agent/ (s.*.agent.*); a fresh shell has SSH_AUTH_SOCK unset, so export it from that socket. gh is used for PR open/ready/merge.
   dirty: false

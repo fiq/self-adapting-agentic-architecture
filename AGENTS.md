@@ -46,7 +46,7 @@ The canonical command surface is `.agentic-template/bin/project`.
 | `project image` | Not applicable for the local CLI slice |
 | `project image-test` | Not applicable for the local CLI slice |
 | `project compose-config` | Validate the local Compose topology, which runs Neo4j for GraphRAG retrieval |
-| `project compose-test` | Not applicable while Compose has no services |
+| `project compose-test` | Validate the Compose configuration, start Neo4j, wait for it to be healthy, then tear it down |
 | `project infra-check` | Not applicable while no deployment target exists |
 | `project check-changes` | Validate structured specs |
 | `project check-wiki` | Warn on wiki drift from knowledge and specs |
