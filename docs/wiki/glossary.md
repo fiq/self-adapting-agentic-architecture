@@ -27,9 +27,7 @@ evidence; it never owns SAAA validation, fitness or promotion authority.
 An automated check that a structural characteristic of SAAA itself still holds,
 in the sense used by *Building Evolutionary Architectures*.
 `.agentic-template/bin/check-architecture-boundaries`, run by
-`project lint`, is the first one: model-provider imports may not appear in
-`modules/domain` or `modules/deterministic`, and the check fails when a scanned
-layer directory is missing so a rename cannot make it pass vacuously.
+`project lint`, is the first such check: model-provider imports may not appear in `modules/domain` or `modules/deterministic`. It fails if a layer directory it scans is missing, so renaming a directory cannot make it pass by scanning nothing.
 
 It grades the repository, never a candidate. Distinct from a Candidate Fitness
 Function, which grades a candidate and shares nothing with this beyond the name.
@@ -83,18 +81,22 @@ one answer produced three times counts once (`CHG-032`). A repeated
 ## Generation
 
 A set of candidates proposed from one baseline, evaluated one at a time against
-identical evidence, and ranked. Asked for with `--candidates N`. A generation
+identical evidence, and ranked. *Identical evidence* means every candidate is
+proposed from the same retrieved context, fetched once per run; each candidate
+still produces its own check results. Asked for with `--candidates N`. A generation
 adds no evaluation of its own; what it adds is a comparison, which is why every
 candidate in one must share a scoring fingerprint.
 
 ## Held-Out Case
 
+Two scores matter here. The **promotion score** is the number compared with
+`0.80` once the gates pass; it leaves held-out cases out. The **fitness** is the
+weighted score that ranks candidates within a decision; it counts them.
+
 A behaviour case, given with `--held-out-case`, that runs and is scored but
 decides no gate. A failing one lowers `task_success` without discarding the
 candidate, so two candidates that pass every required case can still score
-differently (`CHG-024`). One that did not run counts as failed. Since `CHG-034`
-promotion reads a score computed without held-out cases, so a held-out case
-ranks candidates and never decides promotion (`RISK-010`, closed).
+differently (`CHG-024`). One that did not run counts as failed. Since `CHG-034`, promotion is decided on a score that leaves held-out cases out, so a held-out case ranks candidates and never decides promotion (`RISK-010`, closed). A check also named by `--required-evidence` gates through that contract whatever else it is.
 
 
 ## Invariant
@@ -133,13 +135,12 @@ room for different good ones.
 
 ## Northbound Interface
 
-An interface exposed by SAAA to callers. `ADR-0003` names MCP and a narrow
+An interface SAAA offers to its callers (the northbound side). `ADR-0003` names MCP and a narrow
 OpenAI-compatible API as complementary northbound interfaces.
 
 ## Objective
 
-A graded property that compounds into a candidate's score, evaluated only once
-every invariant has passed.
+A graded property that adds into a candidate's score. Each measured objective is computed even when a gate fails, but counts towards the decision only once every invariant has passed.
 
 Named `subject.objective.*`; see `CON-002`.
 
@@ -220,10 +221,7 @@ An adapter SAAA uses to call an underlying model, datastore or tool.
 ## Spread
 
 The distance between the best and worst raw magnitudes in a generation,
-discards included. It is what answers whether ranking discriminated at all:
-`ADR-0002` names "population ships but ranking is not measurably useful" as a
-revisit trigger, and a spread of zero is that trigger firing rather than a
-detail.
+discards included. It answers whether ranking separated candidates at all. `ADR-0002` names "population ships but ranking is not measurably useful" as a reason to revisit the decision, and a spread of zero meets that condition; it is not a detail.
 
 ## Usage Ledger
 

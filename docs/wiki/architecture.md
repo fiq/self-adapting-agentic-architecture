@@ -71,8 +71,8 @@ With `--candidates N` above one, `GenerationEvaluationLoop` sits above the
 evaluation loop and composes it N times. It adds no evaluation of its own; what
 it adds is a comparison.
 
-- **It is sequential.** Evaluating candidates in parallel would buy wall-clock
-  time at the cost of the property the ranking rests on, and ordering that
+- **It runs one candidate at a time.** Running candidates in parallel would save
+  elapsed time but break the property the ranking depends on, and ordering that
   depends on scheduling has produced two defects in this repository already.
 - **Each candidate gets its own namespace.** `CandidateNamespace` supplies a run
   id and a position, which `GitCandidateWorkspace` folds into the candidate id,
@@ -97,9 +97,7 @@ it adds is a comparison.
   NULL, read as unavailable, never zero; the price identity is the model the
   provider's response declared, never the one requested.
 - **It retrieves once, for the whole generation.** This one is not an
-  optimisation, and it is the defect independent review found. Retrieval is not a
-  pure read: each candidate projects its outcome into durable evolutionary memory
-  when its evaluation finishes, and under `VECTOR`, `GRAPH` or `HYBRID` the next
+  optimisation, and it is the defect independent review found. Retrieval is not read-only: when a candidate finishes evaluation, it writes its outcome into evolutionary memory (the stored history of outcomes), and under `VECTOR`, `GRAPH` or `HYBRID` the next
   retrieval reads that memory back — `HybridEvidenceRetriever` gives documents
   with historical outcomes a ranking bonus. Retrieving per candidate therefore let
   candidate one change the evidence candidate two was proposed from, which breaks
@@ -282,10 +280,10 @@ remains deferred by `Q-010` and preference constraints by `Q-011`.
 Evolutionary operator policy is captured in
 [`docs/architecture/evolutionary-operators.md`](../architecture/evolutionary-operators.md):
 
-- Mutation is a targeted behavioral variation, not a patch; the realization is
-  the candidate Git diff.
-- Crossover starts as conceptual trait recombination over evaluated parents, not
-  raw diff merging.
+- A mutation is a focused change in behaviour, not a patch; the candidate Git
+  diff is its concrete form (the realization).
+- Crossover starts as combining traits from evaluated parent candidates, not as
+  merging raw diffs.
 - `CON-001` defines the initial mutation operator enum, including `hill-climb`
   and `exploratory-leap` search posture operators.
 - `Q-002`, `Q-004`, `Q-005` and `Q-006` track the open contract, fitness,

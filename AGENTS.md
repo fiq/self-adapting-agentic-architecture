@@ -46,7 +46,7 @@ The canonical command surface is `.agentic-template/bin/project`.
 | `project image` | Not applicable for the local CLI slice |
 | `project image-test` | Not applicable for the local CLI slice |
 | `project compose-config` | Validate the local Compose topology, which runs Neo4j for GraphRAG retrieval |
-| `project compose-test` | Not applicable while Compose has no services |
+| `project compose-test` | Validate the Compose configuration, start Neo4j, wait for it to be healthy, then tear it down |
 | `project infra-check` | Not applicable while no deployment target exists |
 | `project check-changes` | Validate structured specs |
 | `project check-wiki` | Warn on wiki drift from knowledge and specs |
@@ -572,9 +572,7 @@ documents alike.
 - When asking for a decision, attach a recommendation to each option and say
   plainly what you do *not* need decided.
 
-Precision and plainness are not in tension. The failure mode is not length: it
-is jargon used before it is introduced, and structure that buries the decision
-inside the analysis. Keep the class names and `file:line` evidence, and put them
+Precision and plainness are not in tension. The problem is not length. It is jargon used before it is introduced, and structure that hides the decision inside the analysis. Keep the class names and `file:line` evidence, and put them
 where they support a claim rather than where they carry it.
 
 The same standard governs `README.md` and the documents under `docs/`. Do not
@@ -588,13 +586,19 @@ claim in the rewrite has to be present in the original.
 
 The characteristic failure is an invented summary sentence: a tidy
 generalisation such as "each port is filled by an adapter", which reads well,
-was never claimed, and is false. That exact sentence reached `docs/wiki/` in a
-delegated pass and inverted the deterministic boundary, because scoring
+was never claimed, and is false. That exact sentence reached `docs/wiki/` in an edit by a delegated agent and reversed the deterministic boundary, because scoring
 deliberately does not live in an adapter. Reviewing prose for style does not
 catch these; only checking each claim against the source does.
 
 Where a statement is unclear and cannot be verified, keep the original wording
 and say so, rather than rewriting it into something plausible.
+
+A correction is not a licence to drop direction. When a document states where the
+design is heading — a target model, a planned slice, the reason a mechanism
+exists — and the code is not there yet, keep the statement and label it as the
+target ("not yet built", "planned in `CHG-`/`ADR-`"), rather than deleting it to
+make the page match today's code. A page that describes only what exists loses
+the reason the next change is shaped the way it is.
 
 ## Handoff requirements
 
@@ -606,8 +610,7 @@ state where relevant, and knowledge consulted/proposals/no-record rationale.
 ## Commit message hygiene
 
 Never put a session URL, session identifier, API key, token or any other
-credential-shaped string in a commit message. This repository is public, and a
-commit message cannot be redacted after the fact: rewriting history leaves the
+credential-shaped string in a commit message. This repository is public, and part of a commit message cannot be removed once the commit exists: rewriting history leaves the
 original commits fetchable by SHA on the host, visible in pull request views, and
 present in every existing clone and fork.
 

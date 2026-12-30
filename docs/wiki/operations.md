@@ -38,7 +38,7 @@ Image and exposure:
 - The image is the official 5.26.28 Community UBI10 manifest pinned by digest.
 - HTTP/HTTPS is disabled and authenticated Bolt is bound only to loopback.
 - The latest scan and residual Java dependency findings are recorded in
-  `RISK-005`; this topology is not suitable for remote or untrusted exposure.
+  `RISK-005`; do not expose this setup to a remote or untrusted network.
 
 ```sh
 export SAAA_NEO4J_PASSWORD='choose-a-local-password'
@@ -130,9 +130,7 @@ second run does not collide with the first (`RISK-003`, closed by `CHG-026`).
 
 ## Interactive harness session
 
-`saaa sa` starts the line-oriented interactive client. `status`,
-`capabilities`, and `skills` inspect the active session without calling a
-proposer. Select an explicit target and profile before `evolve`:
+`saaa sa` starts the interactive client, which reads one command per line. `status`, `capabilities`, and `skills` inspect the current session without calling a proposer (the model or agent that proposes changes). Select an explicit target and profile before `evolve`:
 
 ```text
 target CODE /path/to/repository
