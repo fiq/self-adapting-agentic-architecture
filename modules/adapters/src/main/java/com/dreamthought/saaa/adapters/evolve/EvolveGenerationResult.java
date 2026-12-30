@@ -1,7 +1,9 @@
 package com.dreamthought.saaa.adapters.evolve;
 
 import com.dreamthought.saaa.domain.RankedGeneration;
+import com.dreamthought.saaa.domain.SealedReport;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.Objects;
 
 /**
@@ -15,9 +17,15 @@ import java.util.Objects;
 public record EvolveGenerationResult(
         RankedGeneration generation,
         Path journalPath,
-        long wallClockMillis
+        long wallClockMillis,
+        Optional<SealedReport> sealedReport
 ) {
+    public EvolveGenerationResult(RankedGeneration generation, Path journalPath, long wallClockMillis) {
+        this(generation, journalPath, wallClockMillis, Optional.empty());
+    }
+
     public EvolveGenerationResult {
+        Objects.requireNonNull(sealedReport, "sealedReport");
         generation = Objects.requireNonNull(generation, "generation");
         journalPath = Objects.requireNonNull(journalPath, "journalPath").toAbsolutePath().normalize();
         if (wallClockMillis < 0) {

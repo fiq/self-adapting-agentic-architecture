@@ -200,6 +200,11 @@ final class MutationEvaluationLoopAcceptanceTest {
     }
 
     private static final class RecordingMetadataStore implements ExperimentMetadataStore {
+
+            @Override
+            public void recordSealed(String runId, com.dreamthought.saaa.domain.SealedReport report) {
+                throw new AssertionError("no sealed check runs in this test");
+            }
         private final List<Candidate> candidates = new ArrayList<>();
         private FitnessResult recordedFitness;
 

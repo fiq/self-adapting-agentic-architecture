@@ -4,6 +4,7 @@ import com.dreamthought.saaa.domain.AgentUsage;
 import com.dreamthought.saaa.domain.Candidate;
 import com.dreamthought.saaa.domain.FitnessResult;
 import com.dreamthought.saaa.domain.GenerationRecord;
+import com.dreamthought.saaa.domain.SealedReport;
 
 public interface ExperimentMetadataStore {
     void recordCandidate(Candidate candidate);
@@ -27,4 +28,13 @@ public interface ExperimentMetadataStore {
      * test that checked the record would pass against a store that never wrote one.
      */
     void recordGeneration(GenerationRecord record);
+
+    /**
+     * Records the sealed post-ranking report for a run (CHG-036).
+     *
+     * <p>Abstract for the same reason as {@link #recordGeneration}: a sealed report the journal shows
+     * but the ledger silently dropped would read as recorded when it was not. Called only after the
+     * generation is ranked and recorded, so nothing the score uses can depend on it.
+     */
+    void recordSealed(String runId, SealedReport report);
 }

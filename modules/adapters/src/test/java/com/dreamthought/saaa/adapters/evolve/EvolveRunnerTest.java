@@ -29,6 +29,28 @@ import org.junit.jupiter.api.io.TempDir;
 
 final class EvolveRunnerTest {
     @Test
+    void refusesASealedFolderInsideTheTargetRepository(@TempDir Path root) throws Exception {
+        Path repo = Files.createDirectory(root.resolve("repo"));
+        git(repo, "init");
+        Path checks = Files.createDirectory(repo.resolve("checks"));
+        Files.createFile(checks.resolve("check.sh"));
+        refuse(repo, checks, "outside the target repository");
+        refuse(repo, Files.createSymbolicLink(root.resolve("link"), checks), "outside the target repository");
+        refuse(repo, root.resolve("absent"), "sealed folder is missing");
+        Path empty = Files.createDirectory(root.resolve("empty"));
+        Files.createFile(empty.resolve("_helper.sh"));
+        refuse(repo, empty, "no check");
+    }
+
+    private static void refuse(Path repo, Path directory, String reason) {
+        var request = new EvolveRunRequest(repo, "fixture", "workflow.txt", List.of("test"), 80,
+                RetrievalMode.NONE, "test", Optional.empty(), Map.of(), Optional.empty(), List.of(),
+                1, List.of(), Optional.of(directory));
+        assertThatThrownBy(() -> new EvolveRunner().runGeneration(request, EvolutionReporter.NO_OP, 2))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining(reason);
+    }
+
+    @Test
     void passesRealisableScopesThroughTheProposerPort(@TempDir Path repo) throws Exception {
         Path target = Files.createDirectories(repo.resolve("toy"));
         Files.writeString(target.resolve("workflow.txt"), "draft-check: skip\n");

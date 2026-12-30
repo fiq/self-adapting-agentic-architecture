@@ -197,6 +197,10 @@ public final class JournalReporter implements EvolutionReporter {
                                         + result.fitnessScore().rawMagnitude() + " counts held-out cases and is what ranks)." );
     }
 
+    public void sealed(com.dreamthought.saaa.domain.SealedReport report) {
+        append("\n" + SealedOutput.render(report));
+    }
+
     private void append(String text) {
         try {
             Files.createDirectories(journalFile.toAbsolutePath().getParent());

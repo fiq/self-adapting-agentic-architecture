@@ -208,7 +208,7 @@ final class MultiAnswerFixtureAcceptanceTest {
     }
 
     /** The fixture is shipped at the repository root; the test runs from a module directory. */
-    private static Path fixtureDir() {
+    static Path fixtureDir() {
         Path dir = Path.of(System.getProperty("user.dir")).toAbsolutePath();
         while (dir != null) {
             Path candidate = dir.resolve("fixtures/multi-answer-workflow");
@@ -225,7 +225,7 @@ final class MultiAnswerFixtureAcceptanceTest {
         return copyFixture(destination, "multi-answer-workflow");
     }
 
-    private static Path copyFixture(Path destination, String name) throws IOException {
+    static Path copyFixture(Path destination, String name) throws IOException {
         Path source = fixtureDir().resolveSibling(name);
         try (var paths = Files.walk(source)) {
             for (Path path : (Iterable<Path>) paths::iterator) {
@@ -246,7 +246,7 @@ final class MultiAnswerFixtureAcceptanceTest {
         return destination;
     }
 
-    private static void initRepo(Path repo) throws Exception {
+    static void initRepo(Path repo) throws Exception {
         git(repo, "init", "--initial-branch=main");
         git(repo, "config", "user.name", "Test");
         git(repo, "config", "user.email", "test@example.invalid");

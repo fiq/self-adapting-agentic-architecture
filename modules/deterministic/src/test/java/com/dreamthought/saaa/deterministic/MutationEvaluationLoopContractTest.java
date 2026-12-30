@@ -101,6 +101,11 @@ final class MutationEvaluationLoopContractTest {
                         java.util.Set.of("case"), 80, java.util.Map.of()));
                 },
                 new ExperimentMetadataStore() {
+
+            @Override
+            public void recordSealed(String runId, com.dreamthought.saaa.domain.SealedReport report) {
+                throw new AssertionError("no sealed check runs in this test");
+            }
                     @Override
                     public void recordCandidate(Candidate recorded) { }
 
