@@ -39,12 +39,63 @@ final class IdentityBenchAcceptanceTest {
      */
     @Test
     void intentAndObservedDifferencesBothPreventMerging(@TempDir Path fixture) throws Exception {
-        Files.writeString(fixture.resolve("workflow.txt"), "# Allowed\ntests: run\n");
-        Files.writeString(fixture.resolve("check.sh"),
-                "#!/bin/sh\ngrep -q '^tests: run$' \"$(dirname \"$0\")/workflow.txt\"\n").toFile().setExecutable(true);
+        Files.writeString(fixture.resolve("workflow.txt"), "# Allowed\ntests: run\nreview: required\n");
+        script(fixture.resolve("check.sh"), "grep -q '^tests: run$' \"$(dirname \"$0\")/workflow.txt\"");
         var rule = new IdentityBenchCommand(text -> text.replace("# edited\n", "").replace("Tests:", "tests:"));
         var report = run(new CommandLine(rule), 1, List.of(fixture.toString()));
         assertThat(texts(report.get("unsafe"))).containsExactly("baseline/key-case", "baseline/comment-edit");
+    }
+
+    /**
+     * Sealed checks take part: here only a sealed check sees key case, so a rule that folds key case
+     * is unsafe with the sealed folder and passes without it.
+     */
+    @Test
+    void sealedChecksCountTowardsBehaviour(@TempDir Path root) throws Exception {
+        Path fixture = Files.createDirectory(root.resolve("fixture"));
+        Files.writeString(fixture.resolve("workflow.txt"), "# Allowed\ntests: run\nreview: required\n");
+        script(fixture.resolve("check.sh"), "exit 0");
+        Path sealed = Files.createDirectory(root.resolve("sealed"));
+        script(sealed.resolve("case.sh"), "grep -q '^tests: run$' \"$1\"");
+        var foldsCase = new IdentityBenchCommand(text -> text.replace("Tests:", "tests:"));
+        var without = run(new CommandLine(foldsCase), 0, List.of(fixture.toString()));
+        assertThat(texts(without.get("unsafe"))).isEmpty();
+        var with = run(new CommandLine(new IdentityBenchCommand(text -> text.replace("Tests:", "tests:"))), 1,
+                List.of(fixture.toString(), "--sealed", sealed.toString()));
+        assertThat(texts(with.get("unsafe"))).containsExactly("baseline/key-case");
+    }
+
+    @Test
+    void refusesWhenAnEditCannotBeApplied(@TempDir Path fixture) throws Exception {
+        Files.writeString(fixture.resolve("workflow.txt"), "just prose, no key: value line at the start\n  indented: x\n");
+        script(fixture.resolve("check.sh"), "exit 0");
+        assertThat(refusal(fixture)).contains("cannot be applied to baseline");
+    }
+
+    @Test
+    void refusesWhenACheckDoesNotRun(@TempDir Path fixture) throws Exception {
+        Files.writeString(fixture.resolve("workflow.txt"), "# Allowed\ntests: run\nreview: required\n");
+        Files.writeString(fixture.resolve("check.sh"), "#!/no/such/interpreter\nexit 0\n").toFile().setExecutable(true);
+        assertThat(refusal(fixture)).contains("check check.sh did not run");
+    }
+
+    @Test
+    void refusesAFixtureCheckThatIsNotExecutable(@TempDir Path fixture) throws Exception {
+        Files.writeString(fixture.resolve("workflow.txt"), "# Allowed\ntests: run\nreview: required\n");
+        Files.writeString(fixture.resolve("check.sh"), "#!/bin/sh\nexit 0\n");
+        assertThat(refusal(fixture)).contains("fixture check is not executable").contains(fixture.toString());
+    }
+
+    private static String refusal(Path fixture) {
+        var command = MutationLoopCli.commandLine();
+        var err = new StringWriter();
+        command.setOut(new PrintWriter(new StringWriter(), true)).setErr(new PrintWriter(err, true));
+        assertThat(command.execute("saaa-bench-identity", fixture.toString())).isEqualTo(2);
+        return err.toString();
+    }
+
+    private static void script(Path path, String body) throws Exception {
+        Files.writeString(path, "#!/bin/sh\n" + body + "\n").toFile().setExecutable(true);
     }
 
     /** Baseline plus three answers, ten edits each; every edit changes every file here. */

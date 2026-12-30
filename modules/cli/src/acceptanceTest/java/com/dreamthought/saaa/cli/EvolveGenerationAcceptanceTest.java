@@ -106,8 +106,9 @@ final class EvolveGenerationAcceptanceTest {
             for (int index = 2; index <= 3; index++) {
                 String line = "duplicate  candidate-same-tree-c" + index
                         + (index == 2 ? "-mut-two" : "-mut-three")
-                        + "  realised the same files as candidate-same-tree-c1-mut-one; not ranked";
-                assertThat(journal).contains(line.replace("; not ranked", index == 2 ? " (tidied); not ranked" : " (exact); not ranked"));
+                        + "  realised the same files as candidate-same-tree-c1-mut-one"
+                        + (index == 2 ? " (tidied)" : " (exact)") + "; not ranked";
+                assertThat(journal).contains(line);
                 assertThat(output.toString()).contains(line.replace("duplicate  ", "duplicate   "));
             }
         } finally {

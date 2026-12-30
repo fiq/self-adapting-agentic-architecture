@@ -10,7 +10,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Objects;
-import org.eclipse.jgit.lib.Constants;
+import org.eclipse.jgit.lib.FileMode;
 import org.eclipse.jgit.revwalk.RevWalk;
 import org.eclipse.jgit.treewalk.TreeWalk;
 
@@ -50,7 +50,9 @@ public final class GitRealisedTreeIdentity implements RealisedTreeIdentity {
                 // Git paths cannot contain NUL, but can contain newlines and arbitrary bytes.
                 String id = tree.getObjectId(0).name();
                 update(exact, tree, id);
-                if (tree.getFileMode(0).getObjectType() == Constants.OBJ_BLOB) {
+                // Only file contents are tidied. A symlink is a blob too, but its bytes are a path, and
+                // a path with a trailing space is a different path.
+                if (tree.getFileMode(0) == FileMode.REGULAR_FILE || tree.getFileMode(0) == FileMode.EXECUTABLE_FILE) {
                     byte[] bytes = repository.open(tree.getObjectId(0)).getBytes();
                     id = TidyText.tidiedText(bytes)
                             .map(text -> HexFormat.of().formatHex(content.digest(text)))

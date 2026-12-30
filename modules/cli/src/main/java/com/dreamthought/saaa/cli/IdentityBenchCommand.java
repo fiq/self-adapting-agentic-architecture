@@ -1,10 +1,13 @@
 package com.dreamthought.saaa.cli;
 
+import com.dreamthought.saaa.adapters.checks.CommandCheckRunner;
 import com.dreamthought.saaa.adapters.checks.ScriptSealedCheckRunner;
 import com.dreamthought.saaa.deterministic.TidyText;
 import com.dreamthought.saaa.domain.CheckEvidence;
 import com.dreamthought.saaa.domain.CheckStatus;
 import java.io.IOException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,13 +34,21 @@ import tools.jackson.databind.ObjectMapper;
  * meaning even if no check reads it (a comment: the proposer reads it next round).
  *
  * <p>The edits find their own target line (the first {@code key: value} line), so they apply to any
- * fixture whose workflow is line-oriented; an edit that leaves a file unchanged is skipped rather than
- * counted. Scripts run through {@link ScriptSealedCheckRunner}, with its timeout and scrubbed
- * environment; files starting with {@code _} are helpers, not checks.
+ * fixture whose workflow is line-oriented. The run refuses (exit 2) rather than report a number it did
+ * not measure: when an edit cannot be applied to a file, when a check does not run (fails to start,
+ * times out), or when a fixture check is not executable. Scripts run through
+ * {@link ScriptSealedCheckRunner}, with its timeout and scrubbed environment; files starting with
+ * {@code _} are helpers, not checks.
+ *
+ * <p>Edits marked SAME are presumed harmless for a line-oriented config whose reader ignores case,
+ * spacing and order, as the multi-answer fixture's does. A rule that merges one is flagged only when a
+ * check sees the difference, so on a target whose reader is case- or order-sensitive, its checks have
+ * to say so. Files are read and written as ISO-8859-1, which maps bytes one to one, and compared with
+ * the same byte-level {@link TidyText#tidiedText} the Git identity uses.
  */
 @CommandLine.Command(name = "saaa-bench-identity", mixinStandardHelpOptions = true,
         description = "Measure the candidate identity rule against a fixture's checks. "
-                + "Prints JSON; exits 1 if any merge is unsafe.")
+                + "Prints JSON; exits 1 if any merge is unsafe, 2 if something could not be measured.")
 public final class IdentityBenchCommand implements Callable<Integer> {
     @CommandLine.Parameters(index = "0", paramLabel = "<fixture>",
             description = "Folder with workflow.txt, its check scripts (*.sh, not _*) and optional answers/.")
@@ -53,8 +64,19 @@ public final class IdentityBenchCommand implements Callable<Integer> {
     private final UnaryOperator<String> identity;
 
     public IdentityBenchCommand() {
-        this(TidyText::tidy);
+        this(IdentityBenchCommand::productionIdentity);
     }
+
+    /** The tidied bytes the Git identity hashes, or the file itself when it is binary. */
+    private static String productionIdentity(String text) {
+        return TidyText.tidiedText(text.getBytes(BYTES)).map(bytes -> new String(bytes, BYTES)).orElse(text);
+    }
+
+    /** Maps every byte to one character and back, so no file is altered by reading it. */
+    private static final Charset BYTES = StandardCharsets.ISO_8859_1;
+
+    /** Exit code when the benchmark could not measure what it reports. */
+    private static final int NOT_MEASURED = 2;
 
     /** For tests: measure a different identity rule, such as a deliberately wrong one. */
     IdentityBenchCommand(UnaryOperator<String> identity) {
@@ -94,27 +116,46 @@ public final class IdentityBenchCommand implements Callable<Integer> {
         return Character.toUpperCase(word.charAt(0)) + word.substring(1);
     }
 
+    /** Reverses the order of the {@code key: value} lines in place; every other line stays put. */
     private static String reverseFields(String text) {
-        var comments = new ArrayList<String>();
-        var fields = new ArrayList<String>();
-        for (String line : text.split("\n")) {
-            if (line.startsWith("#")) comments.add(line);
-            else if (!line.isEmpty()) fields.add(line);
+        var lines = new ArrayList<>(List.of(text.split("\n", -1)));
+        var positions = new ArrayList<Integer>();
+        for (int i = 0; i < lines.size(); i++) {
+            if (FIELD.matcher(lines.get(i)).matches()) positions.add(i);
         }
+        var fields = new ArrayList<String>();
+        positions.forEach(i -> fields.add(lines.get(i)));
         Collections.reverse(fields);
-        comments.addAll(fields);
-        return String.join("\n", comments) + "\n";
+        for (int k = 0; k < positions.size(); k++) lines.set(positions.get(k), fields.get(k));
+        return String.join("\n", lines);
     }
 
     @Override
     public Integer call() throws IOException {
+        try {
+            return measure();
+        } catch (NotMeasured refusal) {
+            spec.commandLine().getErr().println("not measured: " + refusal.getMessage());
+            return NOT_MEASURED;
+        }
+    }
+
+    /** Something the report would otherwise silently count as a measurement. */
+    private static final class NotMeasured extends RuntimeException {
+        NotMeasured(String message) {
+            super(message);
+        }
+    }
+
+    private int measure() throws IOException {
+        requireRunnableFixtureChecks();
         var bases = new LinkedHashMap<String, String>();
-        bases.put("baseline", Files.readString(fixture.resolve("workflow.txt")));
+        bases.put("baseline", Files.readString(fixture.resolve("workflow.txt"), BYTES));
         Path answers = fixture.resolve("answers");
         if (Files.isDirectory(answers)) {
             try (var files = Files.list(answers)) {
                 for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
-                    bases.put("answer:" + file.getFileName(), Files.readString(file));
+                    bases.put("answer:" + file.getFileName(), Files.readString(file, BYTES));
                 }
             }
         }
@@ -130,7 +171,10 @@ public final class IdentityBenchCommand implements Callable<Integer> {
             var before = behaviour(original, sealedChecks);
             for (Edit edit : EDITS) {
                 String edited = edit.apply().apply(original);
-                if (edited.equals(original)) continue;
+                if (edited.equals(original)) {
+                    throw new NotMeasured("edit " + edit.name() + " cannot be applied to " + base.getKey()
+                            + " (it needs a non-comment key: value line)");
+                }
                 pairs++;
                 boolean merged = identity.apply(original).equals(identity.apply(edited));
                 boolean behavesTheSame = before.equals(behaviour(edited, sealedChecks));
@@ -153,6 +197,23 @@ public final class IdentityBenchCommand implements Callable<Integer> {
         return unsafe.isEmpty() ? 0 : 1;
     }
 
+    private void requireRunnableFixtureChecks() throws IOException {
+        try (var files = Files.list(fixture)) {
+            var checks = files.filter(IdentityBenchCommand::isCheck).toList();
+            if (checks.isEmpty()) throw new NotMeasured("no check (*.sh, not _*) in fixture " + fixture);
+            for (Path check : checks) {
+                if (!Files.isExecutable(check)) {
+                    throw new NotMeasured("fixture check is not executable (chmod +x, start it with #!): " + check);
+                }
+            }
+        }
+    }
+
+    private static boolean isCheck(Path file) {
+        String name = file.getFileName().toString();
+        return name.endsWith(".sh") && !name.startsWith("_");
+    }
+
     /** Pass or fail of every fixture check, then every sealed check, for one version of the file. */
     private List<Boolean> behaviour(String text, Optional<ScriptSealedCheckRunner> sealedChecks) throws IOException {
         Path copy = Files.createTempDirectory("saaa-identity-");
@@ -163,9 +224,14 @@ public final class IdentityBenchCommand implements Callable<Integer> {
                     Files.copy(script, copy.resolve(script.getFileName()));
                 }
             }
-            Path workflow = Files.writeString(copy.resolve("workflow.txt"), text);
+            Path workflow = Files.writeString(copy.resolve("workflow.txt"), text, BYTES);
             var evidence = new ArrayList<>(new ScriptSealedCheckRunner(copy, Optional.empty()).check(workflow));
             sealedChecks.ifPresent(checks -> evidence.addAll(checks.check(workflow)));
+            for (CheckEvidence check : evidence) {
+                if (!CommandCheckRunner.ran(check)) {
+                    throw new NotMeasured("check " + check.name() + " did not run: " + check.summary());
+                }
+            }
             return evidence.stream().map(CheckEvidence::status).map(CheckStatus.PASSED::equals).toList();
         } finally {
             try (var paths = Files.walk(copy)) {

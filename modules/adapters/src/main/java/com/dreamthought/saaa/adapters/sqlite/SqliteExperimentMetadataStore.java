@@ -476,6 +476,8 @@ public final class SqliteExperimentMetadataStore implements ExperimentMetadataSt
                     execute(connection, "alter table fitness_results add column promotion_score real");
                     execute(connection, "alter table generation_duplicates add column match_kind text "
                             + "check (match_kind in ('exact', 'tidied'))");
+                    // Before CHG-037 only byte-identical files were duplicates, so every older row is exact.
+                    execute(connection, "update generation_duplicates set match_kind = 'exact' where match_kind is null");
                     try (PreparedStatement statement = connection.prepareStatement(
                             "insert into schema_migrations(version) values (?)")) {
                         statement.setInt(1, 8);

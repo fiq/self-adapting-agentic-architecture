@@ -3,6 +3,7 @@ package com.dreamthought.saaa.adapters.checks;
 import com.dreamthought.saaa.deterministic.CheckRunner;
 import com.dreamthought.saaa.domain.Candidate;
 import com.dreamthought.saaa.domain.CheckEvidence;
+import com.dreamthought.saaa.domain.CheckStatus;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -26,6 +27,21 @@ public final class CommandCheckRunner implements CheckRunner {
 
     private final List<CommandCheck> checks;
     private final Supplier<Map<String, String>> environmentSource;
+
+    private static final String FAILED_TO_START = "failed to start: ";
+    private static final String INTERRUPTED = "interrupted while waiting for command";
+    private static final String TIMED_OUT_AFTER = "timed out after ";
+
+    /**
+     * Whether the command ran to an exit code. A check that failed to start, timed out or was
+     * interrupted reports FAILED for every input, so a caller comparing inputs must not read its
+     * result as a measurement.
+     */
+    public static boolean ran(CheckEvidence evidence) {
+        String summary = evidence.summary();
+        return evidence.status() != CheckStatus.TIMED_OUT && !summary.startsWith(FAILED_TO_START)
+                && !summary.startsWith(TIMED_OUT_AFTER) && !summary.equals(INTERRUPTED);
+    }
 
     public CommandCheckRunner(List<CommandCheck> checks) {
         this(checks, System::getenv);
@@ -105,10 +121,10 @@ public final class CommandCheckRunner implements CheckRunner {
             }
             return CheckEvidence.failed(check.name(), summary);
         } catch (IOException exception) {
-            return CheckEvidence.failed(check.name(), "failed to start: " + exception.getMessage());
+            return CheckEvidence.failed(check.name(), FAILED_TO_START + exception.getMessage());
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            return CheckEvidence.failed(check.name(), "interrupted while waiting for command");
+            return CheckEvidence.failed(check.name(), INTERRUPTED);
         }
     }
 
@@ -200,7 +216,7 @@ public final class CommandCheckRunner implements CheckRunner {
 
     private static String timeoutSummary(Duration timeout, String output) {
         String trimmed = output.strip();
-        String summary = "timed out after " + timeout;
+        String summary = TIMED_OUT_AFTER + timeout;
         if (!trimmed.isEmpty()) {
             summary = summary + " output=" + trimmed;
         }

@@ -29,10 +29,17 @@ final class SqliteExperimentMetadataStoreIntegrationTest {
     private Path tempDir;
 
     @Test
-    void migrationEightLeavesOldRowsNull() throws SQLException {
+    void migrationEightLeavesOldScoresNullAndMarksOldDuplicatesExact() throws SQLException {
         Path database = tempDir.resolve("old.sqlite");
         var store = new SqliteExperimentMetadataStore(database);
-        store.recordFitness(scored("old", 0.81, com.dreamthought.saaa.domain.FitnessDecision.PROMOTE));
+        var old = scored("old", 0.81, com.dreamthought.saaa.domain.FitnessDecision.PROMOTE);
+        store.recordFitness(old);
+        store.recordFitness(scored("old-repeat", 0.81, com.dreamthought.saaa.domain.FitnessDecision.PROMOTE));
+        store.recordGeneration(new com.dreamthought.saaa.domain.GenerationRecord("old-run",
+                new com.dreamthought.saaa.domain.RankedGeneration(List.of(old), List.of(), List.of(
+                        new com.dreamthought.saaa.domain.DuplicateCandidate("old-repeat", "old",
+                                com.dreamthought.saaa.domain.DuplicateCandidate.MatchKind.TIDIED))),
+                Instant.EPOCH));
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + database);
              var statement = connection.createStatement()) {
             statement.execute("alter table fitness_results drop column promotion_score");
@@ -46,6 +53,10 @@ final class SqliteExperimentMetadataStoreIntegrationTest {
                     .isEqualTo("PROMOTE");
             assertThat(singleDouble(connection, "select raw_magnitude from fitness_results where candidate_id = ?", "old"))
                     .isEqualTo(0.81);
+            // Recorded as tidied above, then the column was dropped: the backfill, not the old value, says exact.
+            assertThat(singleText(connection,
+                    "select match_kind from generation_duplicates where candidate_id = ?", "old-repeat"))
+                    .isEqualTo("exact");
         }
     }
 

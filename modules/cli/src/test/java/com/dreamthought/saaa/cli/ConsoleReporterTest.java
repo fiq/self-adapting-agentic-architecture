@@ -116,7 +116,7 @@ final class ConsoleReporterTest {
 
         assertThat(output.toString().lines()).contains(
                 "  generation 3 candidates: 1 ranked, 1 duplicates, 1 without evidence",
-                "  duplicate   second  realised the same files as first; not ranked",
+                "  duplicate   second  realised the same files as first (exact); not ranked",
                 "  no evidence failed  no worktree");
     }
 

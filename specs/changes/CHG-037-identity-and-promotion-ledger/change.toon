@@ -24,14 +24,14 @@ deltas:
         then: the duplicate is marked exact
   - op: MODIFIED
     capability: mutation-fitness-loop
-    requirement: The ledger stores each candidate's promotion score beside its fitness and decision (migration 8). Rows written before migration 8 keep a null promotion score rather than a guessed one.
+    requirement: The ledger stores each candidate's promotion score beside its fitness and decision (migration 8). Rows written before migration 8 keep a null promotion score rather than a guessed one; duplicates recorded before it are marked exact.
     scenarios:
       - id: S4
         when: a candidate is scored with held-out cases
         then: the ledger row holds the promotion score shown in the journal, which differs from its fitness
       - id: S5
         when: a ledger written before this change is opened
-        then: migration 8 applies, old rows have a null promotion score, and nothing else changes
+        then: migration 8 applies; old rows have a null promotion score, and old duplicates are marked exact, because before this change only byte-identical files were duplicates
   - op: ADDED
     capability: mutation-fitness-loop
     requirement: saaa-bench-identity takes a fixture folder (case scripts reading workflow.txt beside them) and an optional sealed folder, applies a fixed list of edits to the fixture's workflow and answer files, compares each original-edited pair under the production identity rule and the checks, and prints JSON with the pair count, unsafe merges (merged but behaving differently, or an edit expected to change meaning), and the share of harmless edits merged. It exits non-zero on any unsafe merge.
@@ -57,7 +57,7 @@ acceptance:
     test_id: cli/EvolveCommandAcceptanceTest.ledgerStoresThePromotionScore
     layer: acceptance
   - scenario: S5
-    test_id: adapters/SqliteExperimentMetadataStoreIntegrationTest.migrationEightLeavesOldRowsNull
+    test_id: adapters/SqliteExperimentMetadataStoreIntegrationTest.migrationEightLeavesOldScoresNullAndMarksOldDuplicatesExact
     layer: integration
   - scenario: S6
     test_id: cli/IdentityBenchAcceptanceTest.multiAnswerFixtureHasNoUnsafeMerges

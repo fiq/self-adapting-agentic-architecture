@@ -106,6 +106,24 @@ final class GitRealisedTreeIdentityIntegrationTest {
         assertThat(identity.treeOf(candidate(repo, "binary2")).tidied()).isNotEqualTo(binary.tidied());
     }
 
+    /** A symlink's bytes are a path; "target" and "target " are different paths and stay distinct. */
+    @Test
+    void symlinkTargetsAreNotTidied(@TempDir Path repo) throws Exception {
+        git(repo, "init", "-b", "main");
+        git(repo, "config", "user.name", "Test");
+        git(repo, "config", "user.email", "test@example.invalid");
+        var identity = new GitRealisedTreeIdentity();
+        Path link = repo.resolve("link");
+        Files.createSymbolicLink(link, Path.of("target"));
+        git(repo, "add", ".");
+        git(repo, "commit", "-m", "plain");
+        var plain = identity.treeOf(candidate(repo, "plain"));
+        Files.delete(link);
+        Files.createSymbolicLink(link, Path.of("target "));
+        git(repo, "commit", "-am", "trailing space");
+        assertThat(identity.treeOf(candidate(repo, "spaced")).tidied()).isNotEqualTo(plain.tidied());
+    }
+
     private static Candidate candidate(Path repo, String id) {
         return new Candidate(id, "mut-" + id, "main", repo, git(repo, "rev-parse", "HEAD").trim());
     }
