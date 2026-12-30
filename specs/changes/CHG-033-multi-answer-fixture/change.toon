@@ -1,7 +1,7 @@
 change:
   id: CHG-033
   title: A fixture with more than one good answer
-  status: proposed
+  status: delivered
   intent: Give a generation something to rank. The toy fixture has one correct edit, so every passing candidate scores the same and spread is zero by construction (ADR-0002 First measurement). A second fixture has several distinct edits that pass every required case, with held-out cases that reward different improvements, so distinct good candidates score differently.
   audience_level: developer
   relates_to:

@@ -1,7 +1,7 @@
 change:
   id: CHG-034
   title: Held-out cases order candidates and never decide promotion
-  status: proposed
+  status: delivered
   intent: Answer RISK-010 with No. A held-out case runs, is recorded and counts towards task_success for ranking, but it cannot turn PROMOTE into DISCARD. The promotion threshold is compared against a promotion score computed as if the held-out cases had not been declared; the full score, held-out cases included, is what is stored, ranked and reported as the candidate's fitness.
   audience_level: developer
   relates_to:

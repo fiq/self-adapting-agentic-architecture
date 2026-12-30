@@ -1,7 +1,7 @@
 change:
   id: CHG-015
   title: Make independent review and consolidation part of the operating contract
-  status: proposed
+  status: delivered
   intent: Record how independent review fans out and how findings are consolidated, in the framework template so generated projects inherit it and in this project's AGENTS.md with a guard so it cannot silently drift.
   audience_level: developer
   relates_to:

@@ -1,7 +1,7 @@
 change:
   id: CHG-032
   title: A generation ranks one candidate per distinct realised tree
-  status: proposed
+  status: delivered
   intent: Decide candidate sameness by what landed, not by what the proposer claimed. Live run nw4 (2026-11-07) realised one identical file under three model-chosen ids and ranked it as a population of three with spread 0.00. Q-013's (id, patch) rule cannot see this. The realised Git tree of each candidate commit is the identity; a later candidate whose tree matches an earlier one is recorded as a duplicate of it and not ranked.
   audience_level: developer
   relates_to:

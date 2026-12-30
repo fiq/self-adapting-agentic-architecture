@@ -1,7 +1,7 @@
 change:
   id: CHG-012
   title: Codify bounded model-session and multi-model efficiency
-  status: proposed
+  status: delivered
   intent: Make source-referenced session reuse, explicit multi-model roles, bounded resource use and independent-review reset rules durable and repository-checked agent operating practice.
   audience_level: developer
   relates_to:
