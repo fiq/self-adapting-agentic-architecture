@@ -1,7 +1,7 @@
 change:
   id: CHG-020
   title: Require a new assertion to be proven capable of failing
-  status: proposed
+  status: delivered
   intent: Record that a passing test is not evidence until it has been seen to fail for the intended reason, name the assertion shapes that recur, and guard the rule so it cannot drift.
   audience_level: developer
   relates_to:

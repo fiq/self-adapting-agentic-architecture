@@ -1,7 +1,7 @@
 change:
   id: CHG-018
   title: Aim each review brief at ground the previous passes did not examine
-  status: proposed
+  status: delivered
   intent: Sharpen the existing different-briefs rule with the coverage reason CHG-016 demonstrated, so a decision about another review pass is made on unexamined region rather than on count.
   audience_level: developer
   relates_to:

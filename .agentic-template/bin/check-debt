@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""Count known technical debt and fail when an open item blocks the next roadmap step.
+
+DEBT.toon ties each item to the roadmap step at which it starts to cost. The open
+count is the measurable: if it rises across changes, debt is being sacrificed for
+features. An open item whose `blocks` names `register.next_step` fails the check,
+so a step cannot start while it is walking into a debt it depends on.
+"""
+from importlib.machinery import SourceFileLoader
+from importlib.util import module_from_spec, spec_from_loader
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path.cwd()
+DEBT = ROOT / "DEBT.toon"
+BIN = Path(__file__).resolve().parent
+
+REQUIRED = ("id", "what", "costs_at", "blocks", "source", "status")
+ROADMAP_STEP = re.compile(r"S[0-9]+")
+STATUSES = {"open", "paid"}
+NO_STEP = "none"
+NO_SOURCE = "none"
+
+
+def load_check_changes():
+    # Reuse the TOON parser and id index rather than keeping a second copy.
+    loader = SourceFileLoader("check_changes", str(BIN / "check-changes"))
+    module = module_from_spec(spec_from_loader("check_changes", loader))
+    loader.exec_module(module)
+    return module
+
+
+def known_ids(changes):
+    ids = set(changes.knowledge_ids())
+    specs = ROOT / "specs/changes"
+    if specs.is_dir():
+        ids.update("-".join(p.name.split("-")[:2]) for p in specs.iterdir() if p.is_dir())
+    return ids
+
+
+def fail(lines):
+    print("DEBT CHECK FAILED")
+    print()
+    for line in lines:
+        print("- " + line)
+    return 1
+
+
+def main():
+    if not DEBT.exists():
+        return fail(["DEBT.toon missing"])
+    changes = load_check_changes()
+    text = DEBT.read_text()
+    data = changes.parse_toon(text)
+    errors = []
+
+    # The shared parser stops quietly at input it cannot place and lets a repeated key
+    # overwrite the first, so an indentation slip could drop every blocker and pass.
+    # Cross-check the parse against the raw text rather than trusting it.
+    for key in ("register", "steps", "items"):
+        if len(re.findall(rf"^{key}:", text, re.MULTILINE)) != 1:
+            errors.append(f"top-level '{key}:' must appear exactly once at column zero")
+    raw_items = len(re.findall(r"^  - id: DEBT-", text, re.MULTILINE))
+    parsed_items = len(changes.as_list(data.get("items")))
+    if raw_items != parsed_items:
+        errors.append(f"{raw_items} DEBT- items in the file but {parsed_items} parsed; check indentation")
+    if errors:
+        return fail(errors)
+
+    register = data.get("register") or {}
+    steps = {s.get("id") for s in changes.as_list(data.get("steps")) if isinstance(s, dict)}
+    next_step = register.get("next_step")
+    if next_step not in steps or not ROADMAP_STEP.fullmatch(str(next_step)):
+        errors.append(f"register.next_step '{next_step}' must be a declared roadmap step (S1, S2, ...)")
+
+    ids = known_ids(changes)
+    seen = set()
+    items = changes.as_list(data.get("items"))
+    for item in items:
+        if not isinstance(item, dict):
+            errors.append(f"item is not a map: {item!r}")
+            continue
+        label = item.get("id", "<no id>")
+        missing = [f for f in REQUIRED if not str(item.get(f) or "").strip()]
+        if missing:
+            errors.append(f"{label}: missing {', '.join(missing)}")
+            continue
+        if label in seen:
+            errors.append(f"{label}: duplicate id")
+        seen.add(label)
+        if item["status"] not in STATUSES:
+            errors.append(f"{label}: status '{item['status']}' is not one of {sorted(STATUSES)}")
+        if item["costs_at"] not in steps:
+            errors.append(f"{label}: costs_at '{item['costs_at']}' is not a declared step")
+        if item["blocks"] != NO_STEP and item["blocks"] not in steps:
+            errors.append(f"{label}: blocks '{item['blocks']}' is not a declared step")
+        if item["source"] != NO_SOURCE and item["source"] not in ids:
+            errors.append(f"{label}: source '{item['source']}' does not resolve to a knowledge or change id")
+    if errors:
+        return fail(errors)
+
+    open_items = [i for i in items if i["status"] == "open"]
+    costing_now = [i for i in open_items if i["costs_at"] == "now"]
+    blocking = [i for i in open_items if i["blocks"] == next_step]
+    print(f"DEBT open {len(open_items)}; costing now {len(costing_now)}; "
+          f"blocking next step ({next_step}) {len(blocking)}")
+    if blocking:
+        return fail([f"{i['id']} blocks {next_step}: {i['what']}" for i in blocking])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

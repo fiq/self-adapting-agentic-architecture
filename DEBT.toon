@@ -1,0 +1,92 @@
+register:
+  purpose: Known technical debt, each item tied to the roadmap step at which it starts to cost. check-debt counts it and fails when an open item blocks next_step.
+  updated: 2026-12-30
+  next_step: S1
+
+steps:
+  - id: now
+    name: already costing - every run or every reader pays it today
+  - id: S1
+    name: sealed post-ranking check
+  - id: S2
+    name: Pareto archive
+  - id: S3
+    name: iterated generations with elitism
+  - id: S4
+    name: fixed baseline and replicates
+  - id: S5
+    name: empirical operator statistics
+  - id: S6
+    name: task episode and task-class label
+  - id: wider-scope
+    name: mutation scope wider than the workflow file, or a harness beyond the fixtures
+  - id: never
+    name: no step depends on it; kept so it is not forgotten
+
+items:
+  - id: DEBT-001
+    what: The promotion score is shown in the journal and console but not stored in the SQLite ledger, so a later reader of the ledger cannot see why a candidate below 0.80 promoted.
+    costs_at: S2
+    blocks: S2
+    source: CHG-034
+    status: open
+  - id: DEBT-002
+    what: Candidate worktrees are never cleaned up. Every candidate leaves one behind, and many generations fill the disk, which has already happened once.
+    costs_at: now
+    blocks: S3
+    source: none
+    status: open
+  - id: DEBT-003
+    what: A run without --operator takes the contractless scoring path, which enforces only the structural gates, while a run with --operator and --required-evidence gates on the declared evidence. Two mutation records (Mutation and MutationContract) exist side by side. Whether a parent carried across generations needs one record is for S3's design to decide.
+    costs_at: S3
+    blocks: none
+    source: RISK-002
+    status: open
+  - id: DEBT-004
+    what: Two candidates differing only by a trailing newline count as distinct (nw5 c2 and c4), so an archive would fill with near-copies.
+    costs_at: S2
+    blocks: S2
+    source: CHG-032
+    status: open
+  - id: DEBT-005
+    what: Check scripts run unsandboxed with filesystem and network access, and held-out scripts are protected only because mutation scope is the workflow file.
+    costs_at: wider-scope
+    blocks: wider-scope
+    source: RISK-008
+    status: open
+  - id: DEBT-006
+    what: Mutation summaries and patches reach durable bookkeeping unredacted; the scrubbing change has not started.
+    costs_at: now
+    blocks: wider-scope
+    source: CHG-013
+    status: open
+  - id: DEBT-007
+    what: Two documentation tasks of the live MCP change are pending (README, wiki and PROJECT_PROFILE description of the openai-compatible profile and MCP surface).
+    costs_at: now
+    blocks: none
+    source: CHG-004
+    status: open
+  - id: DEBT-008
+    what: The agent-harness changes were never exercised against a real installed ACP agent (OpenCode, Goose, Codex or Claude).
+    costs_at: wider-scope
+    blocks: wider-scope
+    source: CHG-010
+    status: open
+  - id: DEBT-009
+    what: A proposal rejected on a single-candidate run leaves only a console error line - no journal entry and no raw model text - so the full cost of a failed try is not inspectable.
+    costs_at: S4
+    blocks: S4
+    source: CHG-030
+    status: open
+  - id: DEBT-010
+    what: Review nits not fixed - console says '1 duplicates', console and journal duplicate labels differ in width, an embedded newline in an exception message prints as several lines, only adjacent repeats in a cause chain are deduplicated.
+    costs_at: never
+    blocks: none
+    source: CHG-032
+    status: open
+  - id: DEBT-011
+    what: project self-test crashes before most of its cases run, because it expects CUSTOMIZE_THIS_PROJECT.toon to say 'status: template' and initialisation changed that to 'consumed'. CI does not run it, so nobody saw. The debt-register cases are placed before the crash so they run.
+    costs_at: now
+    blocks: none
+    source: none
+    status: open

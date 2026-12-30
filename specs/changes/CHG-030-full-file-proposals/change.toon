@@ -1,7 +1,7 @@
 change:
   id: CHG-030
   title: Live proposals carry the full replacement file, and only realisable scopes are offered
-  status: proposed
+  status: delivered
   intent: Make a live model's proposal mean what the realiser does with it. The realiser writes the proposal's text as the whole workflow file, but the prompt asks for "patch text", so a real model returns a unified diff and the candidate's workflow file becomes diff text. Found by the first live generation against a real provider on 2026-11-07.
   audience_level: developer
   relates_to:

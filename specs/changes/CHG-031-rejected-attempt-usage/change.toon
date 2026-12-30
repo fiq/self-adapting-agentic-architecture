@@ -1,7 +1,7 @@
 change:
   id: CHG-031
   title: A generation records what a rejected attempt cost
-  status: proposed
+  status: delivered
   intent: Make generation cost complete. When a proposal is rejected after the model answered, such as by scope validation, its tokens were spent but no row records them, because candidate_usage is keyed by a candidate that never came to exist. Found by the first live generation on 2026-11-07, where one of three asks in each run left no usage.
   audience_level: developer
   relates_to:

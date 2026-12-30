@@ -1,7 +1,7 @@
 change:
   id: CHG-022
   title: Give the reliability objective something to measure
-  status: proposed
+  status: delivered
   intent: Let each behaviour case run more than once so reliability grades how consistently a result holds, instead of restating its own gate and sitting at 1.0 for every candidate that promotes.
   audience_level: developer
   relates_to:

@@ -1,0 +1,51 @@
+change:
+  id: CHG-035
+  title: Debt register with a measurable count and a blocking rule
+  status: proposed
+  intent: Known technical debt is scattered across HANDOFF notes, risks and half-finished specs, so nobody can tell whether it is growing or whether the next roadmap step is walking into it. One register, DEBT.toon, lists each item with the roadmap step at which it starts to cost, and project check prints the open count and fails when an open item blocks the step named as next.
+  audience_level: developer
+  relates_to:
+    - RISK-002
+    - RISK-006
+    - RISK-008
+
+deltas:
+  - op: ADDED
+    capability: repository-contract
+    requirement: DEBT.toon holds every known debt item with an id, what is wrong, the roadmap step at which it starts to cost, the step it blocks if any, and an open or paid status. check-debt validates it, prints the open count, the count costing now and the count blocking the next step, and fails when any open item blocks next_step.
+    scenarios:
+      - id: S1
+        when: every open item blocks a step other than next_step
+        then: check-debt passes and prints the open, costing-now and blocking counts
+      - id: S2
+        when: an open item blocks the step named as next_step
+        then: check-debt fails and names the item, so the step cannot start until it is paid or re-planned
+      - id: S3
+        when: an item has a missing field, a duplicate id, an unknown status or step, or a source id that does not resolve
+        then: check-debt fails and names the item and the problem
+
+acceptance:
+  - scenario: S1
+    test_id: .agentic-template/bin/self-test check-debt
+    layer: acceptance
+  - scenario: S2
+    test_id: .agentic-template/bin/self-test check-debt
+    layer: acceptance
+  - scenario: S3
+    test_id: .agentic-template/bin/self-test check-debt
+    layer: acceptance
+
+tasks:
+  - id: T1
+    slice: DEBT.toon with the known items and the roadmap step ids
+    status: completed
+  - id: T2
+    slice: check-debt, wired into project check, with self-test cases for S1-S3
+    status: completed
+  - id: T3
+    slice: AGENTS.md command table, HANDOFF debt count
+    status: completed
+
+non_goals:
+  - paying any debt item in this change
+  - a debt node type in the knowledge taxonomy

@@ -1,7 +1,7 @@
 change:
   id: CHG-021
   title: Make the fitness function discriminate
-  status: proposed
+  status: delivered
   intent: Give behavioral_safety a real evidence source and stop erasing a failed candidate's magnitude, so two candidates can be told apart and a population can choose which failure to mutate from.
   audience_level: developer
   relates_to:
