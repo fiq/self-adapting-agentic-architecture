@@ -27,7 +27,7 @@ final class SealedCommandAcceptanceTest {
         // canary and with review. The second skips tests, the third skips review and ships at once.
         // The first beats both others, which tie each other.
         assertThat(output.toString()).containsPattern("Set [0-9a-f]{16}")
-                .contains("| 1 | review-tests-and-canary | 2/4 | failure-is-noticed.sh, recovery-is-automatic.sh |",
+                .contains("| 1 | review-tests-and-canary | 2/4 | failure-is-noticed.sh (exit=1 output=nobody is notified), recovery-is-automatic.sh (exit=1 output=recovery waits for a person) |",
                         "| 2 | review-and-staged-rollout | 0/4 |", "| 3 | tests-only | 0/4 |",
                         "concordant 2, discordant 0, tied 1; left out 0");
     }

@@ -111,7 +111,9 @@ public final class EvolveCommand implements Callable<Integer> {
                     + "single-candidate run unchanged.")
     private int candidates;
 
-    @Option(names = "--sealed-dir", description = "Run independent checks outside the repository after ranking.")
+    @Option(names = "--sealed-dir", description = "Folder of sealed checks, outside the target's Git repository. After ranking, "
+            + "each *.sh (not _*) runs with the candidate's workflow file as $1; exit 0 passes. "
+            + "Reports agreement with the rank order; changes no score, rank or decision.")
     private Path sealedDir;
 
     @Option(names = "--run-id",

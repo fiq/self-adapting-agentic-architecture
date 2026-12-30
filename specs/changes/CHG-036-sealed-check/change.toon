@@ -36,7 +36,7 @@ deltas:
         then: they are not sealed-checked and not counted in pairs; the report says how many were left out
       - id: S7
         when: no --sealed-dir is given
-        then: output, journal and ledger are exactly as before this change
+        then: output and journal are exactly as before this change; the ledger gains no rows (migration 7 creates the empty sealed tables on every store open, like migrations 1-6)
 
 acceptance:
   - scenario: S1

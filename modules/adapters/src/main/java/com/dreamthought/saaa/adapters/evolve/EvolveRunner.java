@@ -128,6 +128,11 @@ public final class EvolveRunner {
     }
 
     public EvolveRunResult run(EvolveRunRequest request, EvolutionReporter reporter) {
+        if (request.sealedDir().isPresent()) {
+            // Sealed checks compare a ranking, which only a generation records. Ignoring the folder
+            // here would report a run with no sealed section and no sign the checks never ran.
+            throw new IllegalArgumentException("sealed checks need a generation; use runGeneration");
+        }
         var prepared = prepare(request, reporter);
         // A single-candidate run carries only the scored result forward.
         final com.dreamthought.saaa.domain.FitnessResult result;

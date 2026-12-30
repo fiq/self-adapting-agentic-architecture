@@ -22,7 +22,7 @@ final class SealedCheckAcceptanceTest {
         var run = evolve("ranked", Optional.of(checks));
         String counts = "concordant 0, discordant 0, tied 1; left out 0";
         assertThat(run.journal()).contains("### Sealed check", counts, "evidence, not a verdict",
-                "| 1 | candidate-", "| 0/4 | bad-deploy-is-contained.sh, checked-twice.sh, failure-is-noticed.sh, recovery-is-automatic.sh |");
+                "| 1 | candidate-", "| 0/4 | bad-deploy-is-contained.sh (exit=1 output=a bad change can reach everyone untested), checked-twice.sh (exit=1 output=not both reviewed and tested), failure-is-noticed.sh (exit=1 output=nobody is notified), recovery-is-automatic.sh (exit=1 output=recovery waits for a person) |");
         try (var db = DriverManager.getConnection("jdbc:sqlite:" + run.database());
              var statement = db.createStatement();
              var rows = statement.executeQuery("""

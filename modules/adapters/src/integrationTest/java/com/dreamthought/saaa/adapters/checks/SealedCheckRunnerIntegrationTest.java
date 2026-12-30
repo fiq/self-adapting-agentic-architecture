@@ -1,6 +1,7 @@
 package com.dreamthought.saaa.adapters.checks;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.dreamthought.saaa.domain.CheckEvidence;
 import com.dreamthought.saaa.domain.CheckStatus;
@@ -28,6 +29,31 @@ final class SealedCheckRunnerIntegrationTest {
         assertThat(runner.check(temp.resolve("missing"))).hasSize(3).allSatisfy(check -> {
             assertThat(check.status()).isEqualTo(CheckStatus.FAILED);
             assertThat(check.summary()).contains("missing workflow");
+        });
+    }
+
+    @Test
+    void refusesToRunChecksEditedAfterTheSetWasHashed(@TempDir Path temp) throws Exception {
+        Path dir = Files.createDirectory(temp.resolve("checks"));
+        script(dir, "a.sh", "exit 1");
+        var runner = new ScriptSealedCheckRunner(dir, Optional.empty(), Duration.ofSeconds(5));
+        Path workflow = Files.createFile(temp.resolve("workflow"));
+        script(dir, "a.sh", "exit 0");
+        assertThatThrownBy(() -> runner.check(workflow))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("changed after the run started");
+    }
+
+    @Test
+    void aSymlinkedWorkflowFileFails(@TempDir Path temp) throws Exception {
+        Path dir = Files.createDirectory(temp.resolve("checks"));
+        script(dir, "a.sh", "exit 0");
+        var runner = new ScriptSealedCheckRunner(dir, Optional.empty(), Duration.ofSeconds(5));
+        Path real = Files.createFile(temp.resolve("elsewhere"));
+        Path link = Files.createSymbolicLink(temp.resolve("workflow"), real);
+        assertThat(runner.check(link)).singleElement().satisfies(check -> {
+            assertThat(check.status()).isEqualTo(CheckStatus.FAILED);
+            assertThat(check.summary()).contains("symlink");
         });
     }
 
