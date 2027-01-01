@@ -224,8 +224,10 @@ def validate_change(data, rel, known_ids, errors):
 
 def validate_depth(depth, change_id, rel, errors):
     number = CHANGE_NUMBER.match(change_id or "")
+    if change_id and not number:
+        errors.append(f"{rel}: change id '{change_id}' is not CHG-<number>")
     if depth is None:
-        if number and int(number.group(1)) >= DEPTH_REQUIRED_FROM:
+        if not number or int(number.group(1)) >= DEPTH_REQUIRED_FROM:
             errors.append(
                 f"{rel}: change has no depth block (ADR-0007); record operator, "
                 "layers_touched and interfaces_changed"
@@ -235,15 +237,18 @@ def validate_depth(depth, change_id, rel, errors):
         errors.append(f"{rel}: malformed depth block")
         return
     operator = depth.get("operator")
-    if operator not in DEPTH_OPERATORS:
+    if not isinstance(operator, str) or operator not in DEPTH_OPERATORS:
         errors.append(
             f"{rel}: depth operator '{operator}' not in " + ", ".join(sorted(DEPTH_OPERATORS))
         )
     for field in ("layers_touched", "interfaces_changed"):
-        if field not in depth:
-            errors.append(f"{rel}: depth missing {field} (use [] for none)")
+        value = depth.get(field)
+        if not isinstance(value, list):
+            errors.append(f"{rel}: depth {field} must be a list (use [] for none)")
+        elif not all(isinstance(item, str) for item in value):
+            errors.append(f"{rel}: depth {field} entries must be plain names")
     for layer in as_list(depth.get("layers_touched")):
-        if layer not in DEPTH_LAYERS:
+        if isinstance(layer, str) and layer not in DEPTH_LAYERS:
             errors.append(
                 f"{rel}: depth has unknown layer '{layer}'; allowed: " + ", ".join(sorted(DEPTH_LAYERS))
             )

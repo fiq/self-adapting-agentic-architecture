@@ -4,7 +4,8 @@ Date: 2027-01-01
 
 ## Status
 
-Accepted for the recorded measures and the two written-reason rules below.
+Accepted: every change records its depth, and `check-changes` enforces it.
+A deep change must give a written reason, and so must a leap.
 
 The numeric rule for when small steps have stalled is **not yet decided**. It
 is planned for roadmap step S5 (empirical operator statistics), because it needs
@@ -12,35 +13,40 @@ the per-operator evidence S5 collects.
 
 ## Context
 
-SAAA keeps comparing approaches: identity rules (`CHG-037`), scoring tiers
-(`CHG-034`, `CHG-036`), and next a Pareto archive (S2) and model routing
+SAAA keeps comparing approaches: identity rules (`CHG-037`), the promotion
+rule (`CHG-034`), a sealed-check evidence tier (`CHG-036`), and next a Pareto archive (S2) and model routing
 (`ADR-0006`). Each comparison tempts a rebuild of whatever it touches.
 
 The recent record shows that the temptation is real. Counted from each merge
 commit's diff:
 
 ```text
-PR    change                         layers touched                      ports changed
-----  -----------------------------  ----------------------------------  ----------------------------------------
-#67   CHG-034 held-out ranking       domain, deterministic, adapters, cli  none
-#71   CHG-036 sealed check           domain, deterministic, adapters, cli  ExperimentMetadataStore, SealedCheckRunner (new)
-#72   CHG-037 identity and ledger    domain, deterministic, adapters, cli  RealisedTreeIdentity
+PR   change                       modules touched    ports changed                       domain types changed
+---  ---------------------------  -----------------  ----------------------------------  ----------------------------
+#67  CHG-034 held-out ranking     domain,            none                                FitnessResult, ScoringContext
+                                  deterministic,
+#71  CHG-036 sealed check         adapters and cli   ExperimentMetadataStore,            none (new records only)
+                                  in all three       SealedCheckRunner (new)
+#72  CHG-037 identity and ledger                     RealisedTreeIdentity                DuplicateCandidate
 ```
 
-Every code change reached all four layers. That was not wrong in itself: each
-one added a new kind of evidence, and no existing port carried it. It does mean
-that nothing currently asks *could this have been shallower?*, and nothing
-records the answer.
+Every one reached domain, deterministic, adapters and cli, the four modules
+other than benchmarks. Each had a reason: `CHG-034` changed the promotion rule
+and the results that carry it; `CHG-036` added a tier of evidence no port
+carried; `CHG-037` changed what a candidate's identity is. But nothing asked
+*could this have been shallower?*, and nothing recorded the answer.
 
 There is a counter-example in the same period. The identity spike behind
 `CHG-037` compared five normalisers, N0 to N4, by swapping one function and
-changing nothing else. The benchmark that shipped keeps that shape:
-`IdentityBenchCommand` takes the rule as a `UnaryOperator<String>`. Comparing a
-sixth rule costs one function, not a change to the loop.
+changing nothing else. The spike script was throwaway and is not in the
+repository; its results are in the `CHG-037` proposal. The benchmark that shipped keeps that shape:
+`IdentityBenchCommand` takes the rule as a `UnaryOperator<String>` (through a
+constructor the tests use; the command itself runs the production rule).
+Comparing a sixth rule costs one function, not a change to the loop.
 
 The opposite failure is just as real. Building plug-in points before anything
-needs them is pre-abstraction, which `AGENTS.md` already forbids ("reuse at the
-second occurrence; do not pre-abstract").
+needs them is pre-abstraction, which `AGENTS.md` already forbids: it says to
+prefer reuse at the second or later occurrence, and not to pre-abstract.
 
 ## Decision
 
@@ -50,10 +56,13 @@ SAAA. The same two operators already name how SAAA changes a target
 our own work too.
 
 ```text
-               cheap                                              costly
-depth  0 ----------- 1 ------------- 2 ----------------- 3 ----------- 4
-       data, config  new adapter     changed policy      port changed  domain record
-       fixture, flag behind a port   inside deterministic or new port  changed
+depth  what the change reaches                          cost
+-----  -----------------------------------------------  ------
+0      data, config, fixture or flag                    cheap
+1      a new adapter behind an existing port              |
+2      a changed policy inside deterministic              |
+3      a changed port, or a new port                      v
+4      a changed domain type                            costly
 ```
 
 1. **Plug in, don't rebuild.** A new approach to compare enters as a new

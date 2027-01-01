@@ -125,6 +125,16 @@ def main():
             ("an unknown layer fails", depth_change(938, shallow.replace("adapters", "ui")), 1, "unknown layer 'ui'"),
             ("an unknown operator fails", depth_change(938, shallow.replace("hill-climb", "rewrite")), 1,
              "operator 'rewrite'"),
+            ("the rule starts at CHG-038", depth_change("038", ""), 1, "no depth block"),
+            ("a leap with stuck evidence passes",
+             depth_change(938, leap + "  stuck_evidence: three steps without gain\n"), 0, "CHANGES OK"),
+            ("a missing interfaces list fails", depth_change(938, shallow.replace("  interfaces_changed: []\n", "")),
+             1, "interfaces_changed must be a list"),
+            ("an empty layers key is not a list", depth_change(938, shallow.replace("\n    - adapters", "")), 1,
+             "layers_touched must be a list"),
+            ("a structured layer entry fails cleanly",
+             depth_change(938, shallow.replace("- adapters", "- name: adapters")), 1, "must be plain names"),
+            ("a malformed change id fails", depth_change("38a", ""), 1, "is not CHG-<number>"),
         ]
         for name, content, code, needle in depth_cases:
             write(depth_spec, content)
@@ -494,6 +504,11 @@ def main():
             "  - scenario: S1\n"
             "    test_id: theming/dark-mode-toggle\n"
             "    layer: acceptance\n"
+            "\n"
+            "depth:\n"
+            "  operator: hill-climb\n"
+            "  layers_touched: []\n"
+            "  interfaces_changed: []\n"
         )
         if not expect(
             work,

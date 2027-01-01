@@ -93,4 +93,4 @@ depth:
   interfaces_changed:
     - RealisedTreeIdentity
     - DuplicateCandidate
-  why_not_shallower: the port returned one id and a duplicate could not say how it matched; both had to carry the exact and tidied ids for the journal and ledger to record the difference
+  why_not_shallower: the port returned one id, so it had to return both the exact and tidied ids; a duplicate could not say how it matched, so it had to carry the match kind for the journal and ledger to record the difference

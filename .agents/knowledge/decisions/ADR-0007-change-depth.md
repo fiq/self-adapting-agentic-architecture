@@ -34,17 +34,23 @@ exists so specs and later changes can link the decision by id.
 
 ## Summary
 
-The last three code changes (`CHG-034`, `CHG-036`, `CHG-037`) each reached all
-four layers. Nothing asked whether they could have been shallower. This decision
+The last three code changes (`CHG-034`, `CHG-036`, `CHG-037`) each reached domain,
+deterministic, adapters and cli. Nothing asked whether they could have been shallower. This decision
 makes the question routine:
 
 ```text
-depth 0 data/config   1 new adapter   2 policy change   3 port changed   4 domain changed
-cheap  --------------------------------------------------------------------------> costly
+depth  what the change reaches                          cost
+-----  -----------------------------------------------  ------
+0      data, config, fixture or flag                    cheap
+1      a new adapter behind an existing port              |
+2      a changed policy inside deterministic              |
+3      a changed port, or a new port                      v
+4      a changed domain type                            costly
 ```
 
 - **Plug in, don't rebuild:** compare a new approach behind an existing port.
-- **Cost by depth:** a port or domain change needs a written `why_not_shallower`.
+- **Cost by depth:** a changed port or domain type, or a new port, needs a
+  written `why_not_shallower`.
 - **Hill-climb by default:** one small measured step at a time.
 - **Leap only when stuck:** an `exploratory-leap` needs written `stuck_evidence`.
 
