@@ -81,6 +81,18 @@ tasks:
     slice: README, wiki (measurements, glossary sealed check and three tiers), DEBT.toon next_step to S2, HANDOFF
     status: completed
 
+depth:
+  operator: hill-climb
+  layers_touched:
+    - domain
+    - deterministic
+    - adapters
+    - cli
+  interfaces_changed:
+    - ExperimentMetadataStore
+    - SealedCheckRunner (new)
+  why_not_shallower: sealed checks are a new tier of evidence; no existing port ran scripts kept outside the target and no store recorded a result that must not reach promotion
+
 non_goals:
   - sealed results influencing selection, promotion, ranking, memory or learning
   - a statistical test on the agreement; it is reported as counts

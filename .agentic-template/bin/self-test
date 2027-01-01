@@ -98,6 +98,50 @@ def main():
         if not expect(work, "the real debt register passes", PROJECT + ["check-debt"], 0, "DEBT open "):
             failures += 1
 
+        # ---- change depth (ADR-0007) ----
+        # Also placed before the DEBT-011 crash so the cases run.
+        depth_spec = work / "specs/changes/CHG-938-depth-fixture/change.toon"
+
+        def depth_change(number, depth):
+            return (f"change:\n  id: CHG-{number}\n  title: Depth fixture\n  status: proposed\n"
+                    "  intent: Exercise the depth block.\n  relates_to: []\n\n"
+                    "deltas:\n  - op: ADDED\n    capability: fixture\n    requirement: It works.\n"
+                    "    scenarios:\n      - id: S1\n        when: run\n        then: works\n\n"
+                    "acceptance:\n  - scenario: S1\n    test_id: fixture/works\n    layer: unit\n" + depth)
+
+        shallow = ("\ndepth:\n  operator: hill-climb\n  layers_touched:\n    - adapters\n"
+                   "  interfaces_changed: []\n")
+        deep = ("\ndepth:\n  operator: hill-climb\n  layers_touched:\n    - deterministic\n"
+                "  interfaces_changed:\n    - CheckRunner\n")
+        leap = shallow.replace("hill-climb", "exploratory-leap")
+        depth_cases = [
+            ("a shallow change with a depth block passes", depth_change(938, shallow), 0, "CHANGES OK"),
+            ("a new change without a depth block fails", depth_change(938, ""), 1, "no depth block"),
+            ("a change from before the rule needs no depth block", depth_change(37, ""), 0, "CHANGES OK"),
+            ("an interface change without a reason fails", depth_change(938, deep), 1, "why_not_shallower"),
+            ("an interface change with a reason passes",
+             depth_change(938, deep + "  why_not_shallower: no port carries this yet\n"), 0, "CHANGES OK"),
+            ("a leap without stuck evidence fails", depth_change(938, leap), 1, "stuck_evidence"),
+            ("an unknown layer fails", depth_change(938, shallow.replace("adapters", "ui")), 1, "unknown layer 'ui'"),
+            ("an unknown operator fails", depth_change(938, shallow.replace("hill-climb", "rewrite")), 1,
+             "operator 'rewrite'"),
+            ("the rule starts at CHG-038", depth_change("038", ""), 1, "no depth block"),
+            ("a leap with stuck evidence passes",
+             depth_change(938, leap + "  stuck_evidence: three steps without gain\n"), 0, "CHANGES OK"),
+            ("a missing interfaces list fails", depth_change(938, shallow.replace("  interfaces_changed: []\n", "")),
+             1, "interfaces_changed must be a list"),
+            ("an empty layers key is not a list", depth_change(938, shallow.replace("\n    - adapters", "")), 1,
+             "layers_touched must be a list"),
+            ("a structured layer entry fails cleanly",
+             depth_change(938, shallow.replace("- adapters", "- name: adapters")), 1, "must be plain names"),
+            ("a malformed change id fails", depth_change("38a", ""), 1, "is not CHG-<number>"),
+        ]
+        for name, content, code, needle in depth_cases:
+            write(depth_spec, content)
+            if not expect(work, name, PROJECT + ["check-changes"], code, needle):
+                failures += 1
+        shutil.rmtree(depth_spec.parent)
+
         # ---- baseline checks ----
         if not expect(work, "baseline repo check passes", PROJECT + ["repo-check"], 0):
             failures += 1
@@ -460,6 +504,11 @@ def main():
             "  - scenario: S1\n"
             "    test_id: theming/dark-mode-toggle\n"
             "    layer: acceptance\n"
+            "\n"
+            "depth:\n"
+            "  operator: hill-climb\n"
+            "  layers_touched: []\n"
+            "  interfaces_changed: []\n"
         )
         if not expect(
             work,
