@@ -26,5 +26,10 @@ tasks:
     slice: smallest end-to-end proof of S1
     status: pending
 
+depth:
+  operator: hill-climb
+  layers_touched: []
+  interfaces_changed: []
+
 non_goals: []
 risks: []

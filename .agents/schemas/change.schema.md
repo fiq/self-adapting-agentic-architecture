@@ -38,6 +38,15 @@ tasks:                        # optional
     slice: failing acceptance test for S1
     status: pending
 
+depth:                        # required from CHG-038 (ADR-0007)
+  operator: hill-climb        # hill-climb | exploratory-leap
+  layers_touched:             # domain | deterministic | adapters | cli | benchmarks
+    - adapters                # [] for none
+  interfaces_changed: []      # existing ports or domain types whose public shape
+                              # changed, and new ports marked (new)
+  why_not_shallower: ...      # required when interfaces_changed is not empty
+  stuck_evidence: ...         # required when operator is exploratory-leap
+
 non_goals: []                 # optional
 risks: []                     # optional
 ```
@@ -54,5 +63,11 @@ risks: []                     # optional
 - Every `acceptance` entry references an existing scenario id and has a
   `test_id` (the ATDD bridge). Every non-`REMOVED` scenario is covered by at
   least one acceptance entry.
+- From `CHG-038` on, the change has a `depth` block (`ADR-0007`). Wherever a
+  `depth` block appears: `operator` is `hill-climb` or `exploratory-leap`;
+  `layers_touched` and `interfaces_changed` are present and every layer is a
+  known module; a non-empty `interfaces_changed` needs `why_not_shallower`; an
+  `exploratory-leap` needs `stuck_evidence`. The lists are declared by the
+  author, not computed from the diff.
 - Every `relates_to` value that looks like a knowledge ID (`PREFIX-000`)
   resolves to an existing `.agents/knowledge/` entry.

@@ -19,6 +19,13 @@ CAPABILITY_STATUS = {"living", "deprecated"}
 DELTA_OPS = {"ADDED", "MODIFIED", "REMOVED"}
 KNOWLEDGE_ID = re.compile(r"^[A-Z]+-[0-9]+$")
 
+# Change depth (ADR-0007): how deep into the architecture a change reaches.
+# Required from this change number on; validated wherever it appears.
+DEPTH_REQUIRED_FROM = 38
+DEPTH_LAYERS = {"domain", "deterministic", "adapters", "cli", "benchmarks"}
+DEPTH_OPERATORS = {"hill-climb", "exploratory-leap"}
+CHANGE_NUMBER = re.compile(r"^CHG-([0-9]+)$")
+
 
 # ---- minimal TOON (YAML subset) parser -------------------------------------
 
@@ -212,6 +219,43 @@ def validate_change(data, rel, known_ids, errors):
         errors.append(f"{rel}: scenario {sid} has no acceptance test")
 
     validate_relations(change.get("relates_to"), rel, known_ids, errors)
+    validate_depth(data.get("depth"), change.get("id"), rel, errors)
+
+
+def validate_depth(depth, change_id, rel, errors):
+    number = CHANGE_NUMBER.match(change_id or "")
+    if depth is None:
+        if number and int(number.group(1)) >= DEPTH_REQUIRED_FROM:
+            errors.append(
+                f"{rel}: change has no depth block (ADR-0007); record operator, "
+                "layers_touched and interfaces_changed"
+            )
+        return
+    if not isinstance(depth, dict):
+        errors.append(f"{rel}: malformed depth block")
+        return
+    operator = depth.get("operator")
+    if operator not in DEPTH_OPERATORS:
+        errors.append(
+            f"{rel}: depth operator '{operator}' not in " + ", ".join(sorted(DEPTH_OPERATORS))
+        )
+    for field in ("layers_touched", "interfaces_changed"):
+        if field not in depth:
+            errors.append(f"{rel}: depth missing {field} (use [] for none)")
+    for layer in as_list(depth.get("layers_touched")):
+        if layer not in DEPTH_LAYERS:
+            errors.append(
+                f"{rel}: depth has unknown layer '{layer}'; allowed: " + ", ".join(sorted(DEPTH_LAYERS))
+            )
+    if as_list(depth.get("interfaces_changed")) and not depth.get("why_not_shallower"):
+        errors.append(
+            f"{rel}: depth changes an interface but gives no why_not_shallower; "
+            "say why it could not plug in behind an existing one"
+        )
+    if operator == "exploratory-leap" and not depth.get("stuck_evidence"):
+        errors.append(
+            f"{rel}: an exploratory-leap needs stuck_evidence; say what shows small steps have stalled"
+        )
 
 
 def validate_capability(data, rel, known_ids, errors):
