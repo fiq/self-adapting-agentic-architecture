@@ -1,7 +1,7 @@
 change:
   id: CHG-037
   title: Tidy-text candidate identity, promotion score in the ledger, and a reusable identity benchmark
-  status: proposed
+  status: delivered
   intent: Pay DEBT-001 and DEBT-004 before roadmap step S2. Store the promotion score in the ledger. Identify a candidate by its committed files with text tidied (line endings, trailing spaces, trailing blank lines), recording whether each duplicate matched exactly or only after tidying. Ship the identity benchmark from the spike as a reusable command that tests the production rule against a target's own checks.
   audience_level: developer
   relates_to:
@@ -82,3 +82,15 @@ tasks:
   - id: T5
     slice: planned, not built here - parsed-meaning identity for targets that name their reader, keeping comments as part of identity because the proposer reads them
     status: pending
+
+depth:
+  operator: hill-climb
+  layers_touched:
+    - domain
+    - deterministic
+    - adapters
+    - cli
+  interfaces_changed:
+    - RealisedTreeIdentity
+    - DuplicateCandidate
+  why_not_shallower: the port returned one id and a duplicate could not say how it matched; both had to carry the exact and tidied ids for the journal and ledger to record the difference

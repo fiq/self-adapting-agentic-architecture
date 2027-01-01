@@ -97,6 +97,25 @@ policy](../../.agents/coordination/MODEL_ROUTING_POLICY.md):
 - The policy is not automatic SAAA provider routing; its safety and economic
   prerequisites remain open in `Q-010` and `Q-011`.
 
+## Change Depth
+
+`ADR-0007` asks one question of every change: could it have been shallower?
+
+```text
+depth 0 data/config   1 new adapter   2 policy change   3 port changed   4 domain changed
+cheap  --------------------------------------------------------------------------> costly
+```
+
+- **Plug in, don't rebuild:** compare a new approach behind an existing port.
+- **Cost by depth:** a change to a port or domain type records `why_not_shallower`.
+- **Hill-climb by default:** one small measured step at a time.
+- **Leap only when stuck:** an `exploratory-leap` records `stuck_evidence`.
+
+From `CHG-038` on, every `change.toon` has a `depth` block, and `check-changes`
+enforces it. The lists are declared by the author and checked in review; they
+are not yet computed from the diff. The numeric rule for when small steps have
+stalled is planned for roadmap step S5.
+
 ## Documentation Graph
 
 New Markdown should fit the existing graph instead of creating a parallel
